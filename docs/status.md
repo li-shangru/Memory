@@ -28,6 +28,9 @@ What behaves differently:
 - The packaged Skill and the staged-intake companion changed. Update installed
   copies with `memory skill install` or the delivery script.
 
+Before the next release: approve and decline one scan on a real Mac, from a connected
+client. Automated tests stand in for the macOS prompt, so nobody has seen it yet.
+
 See the [decision](decisions/2026-12-23-inbox-scan-approval.md).
 
 The standard documentation entry points were added on 25 Nov 2026.

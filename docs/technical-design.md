@@ -708,7 +708,7 @@ claimed, the MCP server requests macOS owner presence
 itself. The prompt states the file count, the declared authorship and
 sensitivity, a digest over the Store, every name, length, and content hash, and both
 marks, and last up to three names. Names are reduced to letters, digits, and a few
-plain marks, so one cannot pass for the prompt's own text. The request is bound to that one call, expires after
+plain marks, so one cannot come before or between the prompt's own words. The request is bound to that one call, expires after
 120 seconds, and leaves no reusable capability. Its receipt cannot come from a
 tool argument, an elicitation reply, or `--trust-elicitation`. Refusal, timeout,
 or an unavailable prompt returns `owner_approval_required` with every file still in
