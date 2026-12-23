@@ -23,6 +23,7 @@ What behaves differently:
   client's own timeout while the prompt is open.
 - `memory mcp config` also writes to stderr. Standard output is unchanged.
 - The MCP contract digest changed with the `inbox.scan` description.
+- The owner UI's browser tab shows Memory's icon, bundled with the other assets.
 - A staged-intake batch whose scan is declined stays in the Inbox and keeps its
   transaction open until the owner approves a scan of it.
 - The packaged Skill and the staged-intake companion changed. Update installed

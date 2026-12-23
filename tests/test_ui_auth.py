@@ -8,6 +8,7 @@ import http.client
 import importlib
 import json
 import os
+import re
 import select
 import signal
 import socket
@@ -704,7 +705,7 @@ def test_bootstrap_shell_and_exact_static_assets_are_the_only_public_gets() -> N
     harness = build_ui_harness()
 
     assert harness.client.get("/bootstrap").status_code == 200
-    for asset in ("bootstrap.js", "ui.js", "app.css"):
+    for asset in ("bootstrap.js", "ui.js", "app.css", "icon.svg"):
         assert harness.client.get(f"/static/{asset}").status_code == 200
     for protected in (
         "/",
@@ -722,6 +723,20 @@ def test_bootstrap_shell_and_exact_static_assets_are_the_only_public_gets() -> N
         response = harness.client.get(protected)
         assert response.status_code == 401
         assert response.headers["cache-control"] == "no-store"
+
+
+def test_every_page_names_the_one_packaged_tab_icon() -> None:
+    """Catch a tab icon that is missing, active, or fetched from elsewhere."""
+    harness = build_ui_harness()
+    link = '<link rel="icon" href="/static/icon.svg" type="image/svg+xml">'
+
+    assert link in harness.client.get("/bootstrap").text
+    icon = harness.client.get("/static/icon.svg")
+    assert icon.headers["content-type"] == "image/svg+xml"
+    assert icon.text.startswith("<svg ")
+    assert not re.search(r"<script|<image|<foreignObject|href=|\son\w+\s*=", icon.text)
+    authenticate(harness)
+    assert link in harness.client.get("/status").text
 
 
 def test_content_route_requires_process_session() -> None:

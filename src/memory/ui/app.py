@@ -71,6 +71,7 @@ _STATIC_ASSETS = {
     "/static/app.css": ("app.css", "text/css; charset=utf-8"),
     "/static/bootstrap.js": ("bootstrap.js", "text/javascript; charset=utf-8"),
     "/static/graph.js": ("graph.js", "text/javascript; charset=utf-8"),
+    "/static/icon.svg": ("icon.svg", "image/svg+xml"),
     "/static/ui.js": ("ui.js", "text/javascript; charset=utf-8"),
 }
 _PUBLIC_GETS = frozenset({"/bootstrap", *_STATIC_ASSETS})
@@ -133,7 +134,7 @@ _SECURITY_HEADERS = {
 }
 _BYTE_UNITS = ("KB", "MB", "GB", "TB")
 _BOOTSTRAP_HTML = b"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Memory</title></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Memory</title><link rel="icon" href="/static/icon.svg" type="image/svg+xml"></head>
 <body><main><h1>Opening Memory</h1><p>This launch link is being exchanged locally.</p></main><script src="/static/bootstrap.js"></script></body></html>
 """
 
