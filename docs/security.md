@@ -9,12 +9,17 @@ of independent security certification.
 - A connected MCP client can read retained sources and approved memory at all
   sensitivity levels. Captured sources can be read before their proposed
   memories are approved. Connect only trusted clients.
+- An agent's Inbox scan requires your approval through macOS owner presence,
+  because sealing cannot be undone. The prompt comes from the Memory server and
+  names the files. No tool argument answers it, and neither does
+  `--trust-elicitation`. Declining leaves every file in the Inbox.
 - The default write flow requires approval of an exact review revision through
   macOS owner presence. The optional `--trust-elicitation` configuration changes
   that trust boundary; leave it off unless you understand and trust the client's
   approval surface.
 - The Store does not call a model service. Your connected client may transmit
   retrieved content to its provider according to that client's configuration.
+  `memory mcp config` says so before it prints the entry that connects one.
 - Sensitivity tags describe content. They do not isolate clients or prevent a
   trusted client from reading restricted material.
 

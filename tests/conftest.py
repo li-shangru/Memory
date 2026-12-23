@@ -18,6 +18,7 @@ import pytest
 from synthetic import make_synthetic_store, store_synthetic_key_exclusive
 
 from memory import keys
+from memory.inbox import ScanSelection
 from memory.model import RuntimePaths
 
 STAGED_MEMORY_INTAKE_SCRIPTS = (
@@ -36,6 +37,21 @@ def synthetic_store(
 ) -> Iterator[RuntimePaths]:
     """One freshly initialized disposable Store on a synthetic Keychain."""
     yield from make_synthetic_store(tmp_path, monkeypatch)
+
+
+@pytest.fixture(autouse=True)
+def approved_inbox_scans(monkeypatch: pytest.MonkeyPatch) -> list[ScanSelection]:
+    """Stand in for the owner whenever a synthetic agent scans over MCP.
+
+    Without this every suite that scans through `call_tool` would raise a real
+    macOS prompt. The list records what the owner would have been asked, and
+    `tests/test_inbox_scan_approval.py` puts the production function back.
+    """
+    from memory import mcp_server
+
+    asked: list[ScanSelection] = []
+    monkeypatch.setattr(mcp_server, "require_inbox_scan_owner_presence", asked.append)
+    return asked
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:

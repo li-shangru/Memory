@@ -54,8 +54,9 @@ flowchart LR
 
 1. Put **copies** of notes or documents into the Inbox, or upload them through
    the local UI.
-2. Ask your connected agent to process the Inbox. A scan seals a batch; the
-   agent proposes one review accounting for every source in that batch.
+2. Ask your connected agent to process the Inbox. macOS asks you first, naming
+   the files, because taking them cannot be undone. The agent then proposes one
+   review accounting for every source in that batch.
 3. Open **Pending Reviews** in `memory ui`. Inspect the proposals and evidence,
    make changes, then approve the exact revision through macOS authentication.
 4. Ask questions normally. The agent retrieves approved memory and original
@@ -102,7 +103,8 @@ your browser and its server runs in the foreground. Press Ctrl-C to stop it.
 For a separate location, use the same `--home` with every command and in your
 client configuration; see the [first-memory walkthrough](docs/getting-started.md).
 
-Print the MCP configuration for your client:
+Print the MCP configuration for your client. The command first says what a
+connected client can see:
 
 ```sh
 memory mcp config --format toml  # TOML clients
@@ -127,7 +129,8 @@ After approving it, try:
 ## Know before you import
 
 - **Scanning takes custody.** A successful scan removes captured files from the
-  Inbox after storing them. Put copies there; keep your originals elsewhere.
+  Inbox after storing them. An agent's scan waits for your Touch ID or password
+  and takes nothing without it. Put copies there; keep your originals elsewhere.
 - **History is append-only.** There is no individual hard-delete or redaction
   feature. Corrections supersede memories but do not erase retained sources.
 - **Local storage is one part of privacy.** A connected client can read retained

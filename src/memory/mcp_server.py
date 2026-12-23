@@ -153,6 +153,7 @@ from memory.sources import (
     list_sources,
     read_batch,
 )
+from memory.ui.owner_presence import require_inbox_scan_owner_presence
 from memory.validation import strict_utf8_bytes
 
 #: The one addressable Store resource space. `source.read`'s binary arm has
@@ -987,7 +988,16 @@ def call_tool(
                 )
             except (TypeError, ValueError) as error:
                 raise InvalidArgumentError("scan metadata is invalid") from error
-            batch = scan_inbox(paths, authorship=authorship, sensitivity=sensitivity)
+            # Sealing cannot be undone, so the owner decides, not the caller:
+            # this server asks macOS for owner presence itself. No argument
+            # answers it, and neither does an elicitation reply, even when the
+            # owner trusts those for Memory Reviews.
+            batch = scan_inbox(
+                paths,
+                authorship=authorship,
+                sensitivity=sensitivity,
+                confirm=require_inbox_scan_owner_presence,
+            )
             envelope = _success(
                 _batch_data(batch),
                 page={"has_more": batch.has_more},

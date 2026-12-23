@@ -64,17 +64,7 @@ def evidence_envelope(result: CallToolResult) -> dict[str, object]:
     return cast(dict[str, object], value)
 
 
-async def verify_evidence(client: ToolClient, capture: bool) -> dict[str, int]:
-    if capture:
-        scanned = evidence_envelope(
-            await client.call_tool(
-                "inbox.scan", {"authorship": "external", "sensitivity": "normal"}
-            )
-        ).get("data")
-        require(
-            isinstance(scanned, dict) and scanned.get("source_count") == 1,
-            "evidence_capture_failed",
-        )
+async def verify_evidence(client: ToolClient) -> dict[str, int]:
     listed = evidence_envelope(await client.call_tool("source.list", {"limit": 1}))
     rows, page = listed.get("data"), listed.get("page")
     require(
@@ -451,6 +441,25 @@ def snapshot() -> dict[str, object]:
     }
 
 
+def capture_fixture(root: Path) -> None:
+    """Seal the fixture with the installed kernel, before any client connects.
+
+    The MCP route asks the owner through macOS before it seals anything, and
+    this unattended probe must not answer for them.
+    """
+    from memory.inbox import scan_inbox
+    from memory.model import Authorship, Sensitivity
+    from memory.runtime import resolve_runtime
+
+    (root / "inbox/deployment-fixture.txt").write_text(FIXTURE_TEXT)
+    batch = scan_inbox(
+        resolve_runtime(root),
+        authorship=Authorship.EXTERNAL,
+        sensitivity=Sensitivity.NORMAL,
+    )
+    require(batch.source_count == 1, "evidence_capture_failed")
+
+
 def identity_account(root: Path) -> str:
     path = root / "runtime.json"
     require(path.is_file() and not path.is_symlink(), "invalid_synthetic_identity")
@@ -604,7 +613,7 @@ async def probe(
                                 and message.content.text == text,
                                 "prompt_bytes_drift",
                             )
-                    evidence = await verify_evidence(client, mode == "auto")
+                    evidence = await verify_evidence(client)
             errors.seek(0)
             require(errors.read() == "", "server_stderr_not_empty")
         modes.append(
@@ -676,7 +685,7 @@ def main() -> int:
             require(result.returncode == 0, "synthetic_init_failed")
             identity_account(root)
             initialized = True
-            (root / "inbox/deployment-fixture.txt").write_text(FIXTURE_TEXT)
+            capture_fixture(root)
             report.update(
                 anyio.run(probe, args.executable, args.source, args.version, root)
             )

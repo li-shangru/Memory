@@ -166,8 +166,9 @@ everyday Memory command, with stale editable metadata reported separately.
 Both fresh MCP protocol modes check the fourteen-tool inventory, `store.status`
 version and contract/Skill digests, the full prompt inventory and every served
 prompt message against canonical teaching. One freshly authored English/Chinese
-fixture is captured through `inbox.scan`, then fully enumerated and reconstructed
-through bounded `source.read` chunks in both new processes. No change set or
+fixture is captured with the installed kernel, because the `inbox.scan` tool asks
+the owner and this check runs unattended. It is then fully enumerated and
+reconstructed through bounded `source.read` chunks in both new processes. No change set or
 canonical apply is involved. New mode-0700 synthetic runtimes receive
 explicit paths. Cleanup validates each generated runtime identity, deletes only
 that exact synthetic Keychain account, verifies key absence, and removes the runtime.

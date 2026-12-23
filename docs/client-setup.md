@@ -20,6 +20,12 @@ want a client's own elicitation prompt to count as your decision, print the
 entry with `memory mcp config --trust-elicitation` — the opt-in then sits
 visibly in that client's configuration file.
 
+That opt-in covers reviews only. When the client calls `inbox.scan`, macOS asks
+you for Touch ID or your password every time, because sealing files cannot be
+undone, and the call waits up to two minutes for your answer. If the client gives
+up sooner, your answer still counts: a batch you approved appears in `inbox.list`.
+A client on a Mac where no one can see the prompt cannot scan.
+
 ### Print the MCP server entry
 
 Memory prints its own stdio server entry rather than having it retyped:
@@ -28,6 +34,10 @@ Memory prints its own stdio server entry rather than having it retyped:
 memory mcp config --format json
 memory mcp config --format toml
 ```
+
+The command first writes to stderr what a connected client can read and that the
+client may send it to its AI provider. Standard output carries only the entry, so
+piping or copying it is unaffected.
 
 Use the format the client's configuration file is written in: a JSON object
 for a client that reads JSON, a TOML table for one that reads TOML. Both
@@ -401,8 +411,9 @@ isolated binary and the disposable Store instead of the installed command and
 your real home. The approval mode must be `approve`, not `auto`: since 1.7.0
 `inbox.scan` declares `destructiveHint`, and under `auto` a headless `codex
 exec` run (approval policy `never`) blocks that call client-side before it
-reaches the server. The Store's own owner-approval gate still protects every
-apply regardless of this client-side mode.
+reaches the server. The Store's own owner-approval gates still protect every
+scan and apply regardless of this client-side mode; approve the scan's macOS
+prompt when it appears.
 
 ```sh
 MEMORY_SETUP_CODEX_MODEL='<exact-model-id>'

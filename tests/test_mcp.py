@@ -1324,7 +1324,12 @@ EXPECTED_TOOL_SCHEMAS = [
         "inbox.scan",
         "Irreversibly seal the settled inbox files into one immutable batch. "
         "This is a write and cannot be undone: it takes custody of the files "
-        "and they leave the inbox. One scan seals at most 64 files and 256 MiB; "
+        "and they leave the inbox. Memory therefore asks the owner first, "
+        "through the operating system's own prompt on their machine; the call "
+        "waits for that answer, and no argument or elicitation reply can give "
+        "it. owner_approval_required means the owner did not approve and "
+        "nothing was sealed or moved: tell them and call again only when they "
+        "say so. One scan seals at most 64 files and 256 MiB; "
         "batch_has_more means eligible files were deferred to a later scan, "
         "after this batch has been reviewed and applied, and it is not a "
         "cursor to follow. issues[] counts files this scan skipped -- report "
@@ -1590,7 +1595,7 @@ EXPECTED_CONTRACT_DOCUMENT = {
     "tools": EXPECTED_TOOL_SCHEMAS,
 }
 EXPECTED_MCP_CONTRACT_DIGEST = (
-    "581f7bb3d383ccaf1eefc972391c371402e2eff0c6d0f15b80a17bab6c5f2993"
+    "6b27df329586683aed755b5078586753e067d85e6c41f8e0a66b85cef9b38ae1"
 )
 
 

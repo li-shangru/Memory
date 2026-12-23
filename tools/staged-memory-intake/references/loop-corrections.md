@@ -52,7 +52,10 @@ chat: filenames, private locators, opaque bindings and route/issue categories on
 4. Record that a scan is being issued, then call `inbox.scan` once with
    `authorship=mixed` at the target lineage's stored sensitivity; notes for lineages
    of differing sensitivities ride separate batches. After an issued scan, a lost
-   result permits enumeration only, never another scan. Resolve exactly one sealed
+   result permits enumeration only, never another scan. A returned
+   `owner_approval_required` is not lost: the owner did not approve on their
+   machine and nothing was sealed, so stop and issue the scan again only on their
+   direct word, with the same exact Inbox. Resolve exactly one sealed
    batch through complete `inbox.list`/`inbox.read` walks and the full bindings.
    Require its entire roster to match the intended group. Report every issue and
    duplicate; extra/missing entries, partial coverage or metadata drift stop the

@@ -14,6 +14,8 @@ import anyio
 import pytest
 from mcp.types import CallToolResult
 
+from memory.model import RuntimePaths
+
 REPO = Path(__file__).resolve().parents[1]
 TOOLS = REPO / "tools"
 sys.path.insert(0, str(TOOLS))
@@ -419,9 +421,7 @@ class SyntheticEvidenceClient:
     ) -> CallToolResult:
         self.calls.append(name)
         data: object
-        if name == "inbox.scan":
-            data = {"batch_id": "synthetic-batch", "source_count": 1}
-        elif name == "source.list":
+        if name == "source.list":
             data = [{"source_id": "synthetic-source"}]
         else:
             assert arguments is not None
@@ -459,14 +459,22 @@ class SyntheticEvidenceClient:
 
 def test_fresh_evidence_probe_reconstructs_bilingual_chunks() -> None:
     client = SyntheticEvidenceClient()
-    result = anyio.run(dp.verify_evidence, client, True)
+    result = anyio.run(dp.verify_evidence, client)
     assert result["source_count"] == 1
     assert result["chunks"] > 1
-    assert client.calls.count("inbox.scan") == 1
-    assert "change_set.approve_and_apply" not in client.calls
-    legacy = SyntheticEvidenceClient()
-    anyio.run(dp.verify_evidence, legacy, False)
-    assert "inbox.scan" not in legacy.calls
+    assert set(client.calls) == {"source.list", "source.read"}
+
+
+def test_fresh_evidence_probe_seals_its_own_fixture_without_an_owner_prompt(
+    synthetic_store: RuntimePaths,
+) -> None:
+    """Catch the unattended probe scanning through the owner-approved MCP route."""
+    from memory.sources import list_sources
+
+    dp.capture_fixture(synthetic_store.root)
+    (source,) = list_sources(synthetic_store).items
+    assert source.authorship.value == "external"
+    assert not any(synthetic_store.inbox.iterdir())
 
 
 @pytest.mark.parametrize("failure", ["corrupt", "failed"])
@@ -475,7 +483,7 @@ def test_fresh_evidence_readback_failure_cannot_pass(failure: str) -> None:
         corrupt=failure == "corrupt", failed=failure == "failed"
     )
     with pytest.raises(ValueError, match="evidence_"):
-        anyio.run(dp.verify_evidence, client, False)
+        anyio.run(dp.verify_evidence, client)
 
 
 @pytest.mark.parametrize(

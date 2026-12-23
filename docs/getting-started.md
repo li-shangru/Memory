@@ -28,6 +28,9 @@ memory mcp config --home "$MEMORY_DEMO_HOME" --format json
 # Or use --format toml for a TOML client.
 ```
 
+The command first says what a connected client can read and where that may go,
+then prints the entry. Read that part before you add it.
+
 Follow [client setup](client-setup.md#connect-a-client-for-everyday-use) to add
 the entry and, where supported, the `using-memory` Skill. Preserve the generated
 `--home` argument. If a client already has a Memory connection, use a separate
@@ -52,6 +55,10 @@ Ask your connected agent:
 
 > Process the Memory Inbox and draft one review for this batch. Keep the
 > reason for the decision and the revisit date, with their source evidence.
+
+Before anything leaves the Inbox, macOS asks for your Touch ID or password and
+names the files. If you cancel, or nobody answers within two minutes, the files
+stay where they are; ask the agent again when you are ready.
 
 The model may propose different wording or more than one item. Check its
 meaning against your note. A sealed source is already retained and readable;

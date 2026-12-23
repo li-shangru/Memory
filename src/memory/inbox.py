@@ -15,7 +15,7 @@ import secrets
 import stat
 import time
 from collections import Counter
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -184,6 +184,28 @@ class _VisibleFile:
     size: int
     modified_ns: int
     sha256: str
+
+
+@dataclass(frozen=True, slots=True)
+class ScanSelectionFile:
+    """One exact Inbox file a scan is about to seal."""
+
+    name: str
+    byte_length: int
+    sha256: str
+
+
+@dataclass(frozen=True, slots=True)
+class ScanSelection:
+    """The exact files and capture metadata one scan is about to seal."""
+
+    store_id: str
+    authorship: Authorship
+    sensitivity: Sensitivity
+    files: tuple[ScanSelectionFile, ...]
+
+
+type ScanConfirmation = Callable[[ScanSelection], None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -384,8 +406,16 @@ def scan_inbox(
     *,
     clock: Clock | None = None,
     policy: ScanPolicy = ScanPolicy(),
+    confirm: ScanConfirmation | None = None,
 ) -> InboxBatch:
-    """Seal one settled, nonempty inbox pass into encrypted custody."""
+    """Seal one settled, nonempty inbox pass into encrypted custody.
+
+    ``confirm`` receives the exact files about to be sealed before anything is
+    consumed, claimed, or moved. When it raises, every file stays in the Inbox
+    and the next scan sees the same files. Custody then revalidates each file's
+    identity and digest, so an approval never extends to different bytes. A scan
+    an agent can start must pass it; see ``memory.mcp_server``.
+    """
     try:
         return _scan_inbox(
             paths,
@@ -393,6 +423,7 @@ def scan_inbox(
             sensitivity,
             clock=clock,
             policy=policy,
+            confirm=confirm,
         )
     except OSError as error:
         raise StoreUnavailableError("Store inbox filesystem is unavailable") from error
@@ -7282,6 +7313,7 @@ def _scan_inbox(
     *,
     clock: Clock | None,
     policy: ScanPolicy,
+    confirm: ScanConfirmation | None,
 ) -> InboxBatch:
     active_clock = SystemClock() if clock is None else clock
     with (
@@ -7336,6 +7368,24 @@ def _scan_inbox(
         )
         _checkpoint("scan.observation_complete")
         _verify_scan_lease(runtime, lease)
+        if confirm is not None and selected:
+            # Asked outside the Store writer lock, because the owner may take a
+            # while, and before the roster is consumed, so that a refusal
+            # leaves nothing changed. A claim interrupted by a crash is
+            # completed above without asking again: it was already approved.
+            confirm(
+                ScanSelection(
+                    store_id=load_runtime_identity(paths).store_id,
+                    authorship=authorship,
+                    sensitivity=sensitivity,
+                    files=tuple(
+                        ScanSelectionFile(item.name, item.size, item.sha256)
+                        for item in selected
+                    ),
+                )
+            )
+            _checkpoint("scan.confirmed")
+            _verify_scan_lease(runtime, lease)
         _consume_scan_roster(runtime, lease, cohort_id, consumed)
         with _writer_lock(paths, root_descriptor=runtime.root_descriptor):
             _verify_scan_lease(runtime, lease)
