@@ -1909,7 +1909,13 @@ def _private_prompt(case: Mapping[str, Any], skill: Path) -> str:
 def _fixture_call(
     memory: Path, home: Path, name: str, arguments: dict[str, Any]
 ) -> dict[str, Any]:
-    """Use the installed public MCP dispatcher with an explicit disposable home."""
+    """Use the installed public MCP dispatcher with an explicit disposable home.
+
+    The operator started this preparation and it wrote every Inbox file itself, so
+    it stands in for the owner's scan approval in this one child process. Neither
+    the installed server nor any client under test receives that stand-in, and
+    applying a review still needs the owner.
+    """
     if name not in {
         "store.status",
         "source.list",
@@ -1926,9 +1932,10 @@ def _fixture_call(
     program = (
         "import json,sys;from pathlib import Path;"
         "from memory.runtime import resolve_runtime;"
-        "from memory.mcp_server import call_tool;"
+        "from memory import mcp_server;"
         "request=json.load(sys.stdin);"
-        "print(json.dumps(call_tool(resolve_runtime(Path(sys.argv[1])),"
+        "mcp_server.require_inbox_scan_owner_presence=lambda _selection:None;"
+        "print(json.dumps(mcp_server.call_tool(resolve_runtime(Path(sys.argv[1])),"
         "request['name'],request['arguments'])['structuredContent']))"
     )
     completed = _run_text(

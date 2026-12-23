@@ -934,7 +934,8 @@ def _tool_schema(
 ) -> dict[str, object]:
     # `destructive` is deliberately false for every writer except inbox.scan:
     # the others append immutably and replay idempotently, destroying nothing,
-    # while a scan takes custody and unlinks the files from the inbox.
+    # while a scan takes custody and unlinks the files from the inbox. That is
+    # also why the server asks the owner before a scan seals anything.
     return {
         "annotations": {
             "destructiveHint": destructive,
@@ -1234,7 +1235,12 @@ _TOOL_SCHEMAS = (
         "inbox.scan",
         "Irreversibly seal the settled inbox files into one immutable batch. "
         "This is a write and cannot be undone: it takes custody of the files "
-        "and they leave the inbox. One scan seals at most 64 files and 256 MiB; "
+        "and they leave the inbox. Memory therefore asks the owner first, "
+        "through the operating system's own prompt on their machine; the call "
+        "waits for that answer, and no argument or elicitation reply can give "
+        "it. owner_approval_required means the owner did not approve and "
+        "nothing was sealed or moved: tell them and call again only when they "
+        "say so. One scan seals at most 64 files and 256 MiB; "
         "batch_has_more means eligible files were deferred to a later scan, "
         "after this batch has been reviewed and applied, and it is not a "
         "cursor to follow. issues[] counts files this scan skipped -- report "

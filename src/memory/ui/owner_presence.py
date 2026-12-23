@@ -14,9 +14,13 @@ a malicious same-owner process, which the approved threat model excludes.
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
+import re
 import secrets
 import threading
 import time
+import unicodedata
 from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -28,6 +32,7 @@ from memory.errors import (
     StaleRevisionError,
     WrongDigestError,
 )
+from memory.inbox import ScanSelection
 from memory.model import ApplicationResult, RuntimePaths
 from memory.reviews import (
     OwnerApproval,
@@ -50,6 +55,12 @@ OWNER_PRESENCE_TIMEOUT_SECONDS = 120.0
 UI_APPROVAL_ADAPTER = "local_owner_ui"
 CLI_APPROVAL_ADAPTER = "os_owner_presence_cli"
 OWNER_PRESENCE_REASON_DIGEST_CHARACTERS = 12
+SCAN_PROMPT_NAMES = 3
+SCAN_PROMPT_NAME_CHARACTERS = 60
+# The Japanese length and repetition marks are letters in ordinary names.
+_PROMPT_NAME_MARKS = " -_.,()+&@#'\u30fc\u3005"
+# Letters by category that draw nothing.
+_PROMPT_NAME_BLANKS = "\u115f\u1160\u3164\uffa0"
 
 _PRESENCE_CONSTRUCTOR = object()
 
@@ -92,7 +103,24 @@ class ExportPresenceBinding:
     expires_at_ns: int
 
 
-type ApprovalBinding = UiApprovalBinding | CliApprovalBinding | ExportPresenceBinding
+@dataclass(frozen=True, slots=True)
+class InboxScanPresenceBinding:
+    """One exact set of Inbox files an agent asked to seal, never a memory approval."""
+
+    store_id: str
+    description: str
+    names: str
+    digest: str
+    invocation_nonce: str
+    expires_at_ns: int
+
+
+type ApprovalBinding = (
+    UiApprovalBinding
+    | CliApprovalBinding
+    | ExportPresenceBinding
+    | InboxScanPresenceBinding
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -578,6 +606,12 @@ def owner_presence_reason(binding: ApprovalBinding) -> str:
             f"history and sources, as plaintext JSON to {binding.destination} "
             f"({binding.digest[:OWNER_PRESENCE_REASON_DIGEST_CHARACTERS]})"
         )
+    if isinstance(binding, InboxScanPresenceBinding):
+        return (
+            f"Memory: {binding.description} "
+            f"({binding.digest[:OWNER_PRESENCE_REASON_DIGEST_CHARACTERS]}). "
+            f"{binding.names}"
+        )
     if not isinstance(binding, (UiApprovalBinding, CliApprovalBinding)):
         raise InvalidArgumentError("approval binding is invalid")
     prefix = binding.digest[:OWNER_PRESENCE_REASON_DIGEST_CHARACTERS]
@@ -1043,21 +1077,123 @@ def require_export_owner_presence(
     verifier: OwnerPresenceVerifier | None = None,
 ) -> None:
     """Require one fresh OS receipt for this export; return no reusable capability."""
+    _require_presence(
+        lambda nonce, expires_at_ns: ExportPresenceBinding(
+            store_id, destination, digest, nonce, expires_at_ns
+        ),
+        verifier=verifier,
+    )
+
+
+def require_inbox_scan_owner_presence(
+    selection: ScanSelection,
+    *,
+    verifier: OwnerPresenceVerifier | None = None,
+) -> None:
+    """Ask the owner, through macOS, before an agent's scan seals these files.
+
+    The prompt gives the number of files, the marks they would carry, and the first
+    names. Its digest covers every name, size, and content hash. Nothing the agent sends can
+    answer it, and the receipt authorizes only the call that asked.
+    """
+    _require_presence(
+        lambda nonce, expires_at_ns: InboxScanPresenceBinding(
+            selection.store_id,
+            _scan_description(selection),
+            _scan_names(selection),
+            _scan_digest(selection),
+            nonce,
+            expires_at_ns,
+        ),
+        verifier=verifier,
+    )
+
+
+def _scan_digest(selection: ScanSelection) -> str:
+    payload = {
+        "store_id": selection.store_id,
+        "authorship": selection.authorship.value,
+        "sensitivity": selection.sensitivity.value,
+        "files": [
+            [item.name, item.byte_length, item.sha256] for item in selection.files
+        ],
+    }
+    return hashlib.sha256(
+        json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("ascii")
+    ).hexdigest()
+
+
+def _scan_description(selection: ScanSelection) -> str:
+    count = len(selection.files)
+    if count < 1:
+        raise InvalidArgumentError("scan selection is empty")
+    subject = "1 file" if count == 1 else f"{count} files"
+    return (
+        f"let a connected AI client take {subject} out of your Inbox and keep the "
+        f"contents for good, marked {selection.sensitivity.value} and of "
+        f"{selection.authorship.value} authorship"
+    )
+
+
+def _scan_names(selection: ScanSelection) -> str:
+    """List the first names. The prompt ends with them: a name can only follow
+    what Memory says, never come between or before it."""
+    count = len(selection.files)
+    shown = ", ".join(
+        f"\N{LEFT DOUBLE QUOTATION MARK}{_prompt_name(item.name)}"
+        "\N{RIGHT DOUBLE QUOTATION MARK}"
+        for item in selection.files[:SCAN_PROMPT_NAMES]
+    )
+    if count == 1:
+        return f"File name: {shown}"
+    if count <= SCAN_PROMPT_NAMES:
+        return f"File names: {shown}"
+    return f"First {SCAN_PROMPT_NAMES} of {count} file names: {shown}"
+
+
+def _prompt_name(name: str) -> str:
+    """Reduce one untrusted filename to plain letters, digits, and safe marks.
+
+    An allowlist, because the characters that pass for a closing quote are too
+    many to list. Anything else, including runs of apostrophes, becomes ``_``.
+    """
+
+    def shown(index: int, character: str) -> str:
+        category = unicodedata.category(character)
+        if character in "\N{LEFT SINGLE QUOTATION MARK}\N{RIGHT SINGLE QUOTATION MARK}":
+            return "'"
+        if character in _PROMPT_NAME_MARKS:
+            return character
+        if character in _PROMPT_NAME_BLANKS or category in {"Lm", "No", "Me"}:
+            return "_"
+        if category[0] in "LN" or (category in {"Mn", "Mc"} and index > 0):
+            return character
+        return "_"
+
+    normalized = unicodedata.normalize("NFC", name)
+    visible = "".join(shown(index, item) for index, item in enumerate(normalized))
+    visible = re.sub("'{2,}", "_", visible)
+    if len(visible) > SCAN_PROMPT_NAME_CHARACTERS:
+        visible = visible[: SCAN_PROMPT_NAME_CHARACTERS - 1] + "\N{HORIZONTAL ELLIPSIS}"
+    return visible
+
+
+def _require_presence(
+    bind: Callable[[str, int], ApprovalBinding],
+    *,
+    verifier: OwnerPresenceVerifier | None,
+) -> None:
     selected = _production_owner_presence_verifier() if verifier is None else verifier
     started = time.monotonic_ns()
-    binding = ExportPresenceBinding(
-        store_id,
-        destination,
-        digest,
-        secrets.token_urlsafe(24),
-        started + APPROVAL_BINDING_TTL_NS,
-    )
+    binding = bind(secrets.token_urlsafe(24), started + APPROVAL_BINDING_TTL_NS)
     lease = ApprovalChallengeLease(secrets.token_urlsafe(24), binding, "in_flight")
     try:
         verified = asyncio.run(await_owner_presence(selected, lease))
         _validate_receipt(verified, lease, now_ns=time.monotonic_ns())
         if verified.verified_at_ns < started:
-            raise OwnerApprovalRequiredError("export receipt predates this invocation")
+            raise OwnerApprovalRequiredError(
+                "owner-presence receipt predates this invocation"
+            )
     finally:
         if isinstance(selected, InvalidatingOwnerPresenceVerifier):
             selected.shutdown()

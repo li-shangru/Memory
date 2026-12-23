@@ -228,7 +228,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             trust_elicitation = bool(getattr(arguments, "trust_elicitation", False))
             if arguments.mcp_command == "config":
                 # No authorization: an owner must be able to print the entry
-                # that connects a client before the Store is ever unlocked.
+                # that connects a client before the Store is ever unlocked. What
+                # the client will see goes to stderr, before the entry, so the
+                # entry on stdout stays exact for a pipe or a paste.
+                print(
+                    _mcp_connect_notice(trust_elicitation=trust_elicitation),
+                    file=sys.stderr,
+                    flush=True,
+                )
                 print(
                     _mcp_config_block(
                         paths.root,
@@ -405,6 +412,25 @@ def _stdio_server_argv(root: Path, *, trust_elicitation: bool = False) -> list[s
     if trust_elicitation:
         argv.append("--trust-elicitation")
     return argv
+
+
+def _mcp_connect_notice(*, trust_elicitation: bool) -> str:
+    """Say what a client will see, and where it can go, before it is connected."""
+    lines = [
+        "Before you connect an AI client:",
+        "It can read everything kept in this Store, at every sensitivity, including",
+        "sources you have not reviewed yet.",
+        "Memory sends nothing itself, but the client may send what it reads to its AI",
+        "provider. That leaves your device.",
+        "Taking files from your Inbox and changing approved memory still need your OK.",
+    ]
+    if trust_elicitation:
+        lines += [
+            "You chose --trust-elicitation, so an OK that comes through this client counts",
+            "as yours for memory changes, even if the client gives it by itself.",
+        ]
+    lines.append("Connect only a client you trust. Add this entry to its MCP settings:")
+    return "\n".join(lines) + "\n"
 
 
 def _mcp_config_block(

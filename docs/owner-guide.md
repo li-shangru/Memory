@@ -133,7 +133,10 @@ at it, because both are one-way:
 - **A scan removes the original.** Capture takes custody: the file is moved
   into the encrypted Store and unlinked from the inbox. In a synced folder
   that removal syncs to your other devices too. The inbox is a queue, not a
-  copy, and it is not a place to keep the only copy of anything.
+  copy, and it is not a place to keep the only copy of anything. When an agent
+  asks for a scan, macOS asks you first: the prompt gives the number of files,
+  the first names, and the sensitivity they would carry. Cancel it and nothing
+  moves.
 - **A captured secret stays captured.** There is no redaction and no delete.
   If an API key, a password, or a note you did not mean to keep is scanned, it
   is retained in the Store permanently; corrections supersede a memory but
@@ -232,8 +235,9 @@ memory. The page states the handoff plainly, in these exact words:
 
 > **Staged; ask a connected agent to process the Inbox.**
 
-The connected agent calls the generic `inbox.scan` tool. The UI deliberately
-has no scan control. Files that arrive in the inbox directly — dropped in
+The connected agent calls the generic `inbox.scan` tool, and macOS asks for your
+Touch ID or password before any file is taken. The UI deliberately has no scan
+control. Files that arrive in the inbox directly — dropped in
 Finder, or synced in from another device — are captured the same way by the
 next scan.
 
@@ -335,7 +339,8 @@ the inbox as plain files and let the ordinary capture workflow run:
    the next scan, so large collections import over several batches. **Move
    copies, not originals**: a scan takes custody and unlinks the file from the
    inbox, and anything captured by mistake is retained permanently (section 4).
-2. Ask a connected agent to scan and draft the batch's Memory Review.
+2. Ask a connected agent to scan and draft the batch's Memory Review. Approve the
+   macOS prompt after checking the files it names; each batch asks once.
 3. Review, edit, and approve each batch in the UI before moving on.
 
 UTF-8 text, Markdown, JSON, and CSV are fully searchable; PDF, PNG, JPEG, and
@@ -457,7 +462,8 @@ the Store.
 
 ### 12.2 Prepare the three capture phases
 
-This pauses twice for the real macOS owner-presence decision. Nothing in the
+This pauses for the real macOS owner-presence decision before each of its three
+scans and twice more for reviews. Nothing in the
 tool simulates, automates, or bypasses that decision. It is resumable: rerun
 the same command after an interruption and it revalidates every recorded
 boundary before continuing.

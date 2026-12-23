@@ -118,7 +118,7 @@ def test_dot_segment_default_home_mcp_config_remains_path_free(
         json.loads(output.out) if output_format == "json" else tomllib.loads(output.out)
     )
     assert payload["memory"]["args"] == ["mcp"]
-    assert output.err == ""
+    assert str(tmp_path) not in output.err
     assert not synthetic_parent.exists()
     assert not synthetic_owner.exists()
     assert synthetic_keychain == {}

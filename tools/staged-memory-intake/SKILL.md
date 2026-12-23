@@ -247,6 +247,11 @@ Run `begin-scan` and durably observe `scan_started` is true. Then call
 `inbox.scan` exactly once with `authorship=mixed` and the preview's batch
 sensitivity; immediately pass its structured result to `record-scan` via stdin.
 
+Memory asks the owner through macOS first. `owner_approval_required` is a
+definite result: nothing was sealed. Report it and stop. Only on the owner's
+direct word, with the 04_Inbox still exact, issue the same call again without
+repeating `publish` or `begin-scan`.
+
 If interrupted or its result is lost/malformed, enumerate every `inbox.list`
 page and never call `inbox.scan` again. Inspect with `inbox.read`; recover only
 an exact batch through `inbox.read`, after cursor exhaustion. Match the full

@@ -19,7 +19,7 @@ import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -206,8 +206,29 @@ def prepared(
         approve_and_apply(paths, change_set_id, revision_id, digest, approval)
         applied.append((change_set_id, revision_id, digest))
 
+    real_call = tool.StoreClient.call
+
+    def fake_owner_scan(
+        client: Any, name: str, arguments: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Stand in for the owner's scan prompt; every other call stays installed."""
+        from memory import mcp_server
+        from memory.runtime import resolve_runtime
+
+        if name != "inbox.scan":
+            return cast("dict[str, Any]", real_call(client, name, arguments))
+        with pytest.MonkeyPatch.context() as owner:
+            owner.setattr(
+                mcp_server, "require_inbox_scan_owner_presence", lambda _selection: None
+            )
+            result = mcp_server.call_tool(resolve_runtime(home), name, arguments)
+        envelope = cast("dict[str, Any]", result["structuredContent"])
+        assert "error" not in envelope, envelope
+        return envelope
+
     injection = pytest.MonkeyPatch()
     injection.setattr(tool, "_spawn_owner_approval", fake_owner_approval)
+    injection.setattr(tool.StoreClient, "call", fake_owner_scan)
     store_id = ""
     try:
         state = tool.prepare(preparation)

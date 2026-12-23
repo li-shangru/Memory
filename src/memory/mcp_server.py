@@ -153,6 +153,7 @@ from memory.sources import (
     list_sources,
     read_batch,
 )
+from memory.ui.owner_presence import require_inbox_scan_owner_presence
 from memory.validation import strict_utf8_bytes
 
 #: The one addressable Store resource space. `source.read`'s binary arm has
@@ -987,7 +988,16 @@ def call_tool(
                 )
             except (TypeError, ValueError) as error:
                 raise InvalidArgumentError("scan metadata is invalid") from error
-            batch = scan_inbox(paths, authorship=authorship, sensitivity=sensitivity)
+            # Sealing cannot be undone, so the owner decides, not the caller:
+            # this server asks macOS for owner presence itself. No argument
+            # answers it, and neither does an elicitation reply, even when the
+            # owner trusts those for Memory Reviews.
+            batch = scan_inbox(
+                paths,
+                authorship=authorship,
+                sensitivity=sensitivity,
+                confirm=require_inbox_scan_owner_presence,
+            )
             envelope = _success(
                 _batch_data(batch),
                 page={"has_more": batch.has_more},
@@ -1707,8 +1717,8 @@ def _with_approval_handoff(
 ) -> StoreError:
     """Give a refused apply the exact invocation that approves its revision.
 
-    Only the approval tool raises these two codes, and both leave the
-    displayed revision unapplied. `approve_and_apply` validates the revision
+    From the approval tool, both codes leave the displayed revision unapplied.
+    A refused scan has no revision, so it carries no handoff. `approve_and_apply` validates the revision
     against the current draft and the digest against the stored revision
     before it raises either, so the triple echoed back here is already
     known-good; a stale revision or wrong digest fails earlier under its own

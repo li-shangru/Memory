@@ -43,7 +43,7 @@ When false, read `details` for the offending edit, identifier, or unaccounted
 sources; repeating the same call cannot fix it.
 
 This Skill targets product version `1.13.0` and contract digest
-`581f7bb3d383ccaf1eefc972391c371402e2eff0c6d0f15b80a17bab6c5f2993`. If the
+`6b27df329586683aed755b5078586753e067d85e6c41f8e0a66b85cef9b38ae1`. If the
 first `store.status` reports a different `product_version` or
 `mcp_contract_digest`, this copy is stale: tell the owner to run
 `memory skill install` for this client, and prefer what the Store reports over
@@ -165,7 +165,10 @@ notification is scheduled by this workflow.
 ## Review one inbox batch
 
 1. Call `inbox.scan` once. It is an irreversible sealing write: it takes
-   custody of the files and removes them from the inbox. Its `has_more` is not
+   custody of the files and removes them from the inbox. Tell the owner first
+   that their computer will prompt them for approval; the call waits for it.
+   `owner_approval_required` here means nothing was sealed: report that and
+   stop until the owner says to scan again. Its `has_more` is not
    a cursor: it means eligible files were
    deferred past this batch's limits, and a later scan claims them once this
    batch is reviewed and applied. Report every `issues[]` code and count to the

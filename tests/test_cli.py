@@ -1393,7 +1393,6 @@ def test_cli_mcp_config_prints_a_json_block_naming_an_explicit_home(
     result = run_pms("mcp", "config", "--home", str(home), "--format", "json")
 
     assert result.returncode == 0
-    assert result.stderr == ""
     assert json.loads(result.stdout) == {
         "memory": {
             "args": ["mcp", "--home", str(home)],
@@ -1401,6 +1400,34 @@ def test_cli_mcp_config_prints_a_json_block_naming_an_explicit_home(
             "type": "stdio",
         }
     }
+
+
+@pytest.mark.parametrize("output_format", ("json", "toml"))
+def test_cli_mcp_config_says_what_a_client_can_see_without_touching_the_entry(
+    tmp_path: Path, output_format: str
+) -> None:
+    """Catch an owner connecting a client before being told what leaves the Mac."""
+    result = run_pms(
+        "mcp",
+        "config",
+        "--home",
+        str(tmp_path / "synthetic-config-store"),
+        "--format",
+        output_format,
+    )
+
+    assert result.returncode == 0
+    notice = " ".join(result.stderr.split())
+    for told in (
+        "It can read everything kept in this Store, at every sensitivity",
+        "including sources you have not reviewed yet",
+        "Memory sends nothing itself",
+        "may send what it reads to its AI provider",
+        "That leaves your device",
+        "Connect only a client you trust",
+    ):
+        assert told in notice
+        assert told not in result.stdout
 
 
 def test_cli_mcp_config_omits_home_for_the_default_runtime_root(
@@ -1418,7 +1445,7 @@ def test_cli_mcp_config_omits_home_for_the_default_runtime_root(
     )
 
     assert result.returncode == 0
-    assert result.stderr == ""
+    assert str(synthetic_owner) not in result.stderr
     payload = json.loads(result.stdout)
     assert payload["memory"]["args"] == ["mcp"]
     assert payload["memory"]["command"] == "memory"
@@ -1454,6 +1481,7 @@ def test_cli_mcp_config_carries_the_trust_elicitation_opt_in(
     assert opted_in.returncode == 0
     assert parent_order.returncode == 0
     for result in (opted_in, parent_order):
+        assert "even if the client gives it by itself" in result.stderr
         payload = json.loads(result.stdout)
         assert payload["memory"]["args"] == [
             "mcp",
@@ -1473,7 +1501,7 @@ def test_cli_mcp_config_prints_an_equivalent_toml_block(tmp_path: Path) -> None:
     json_result = run_pms("mcp", "config", "--home", str(home), "--format", "json")
 
     assert toml_result.returncode == 0
-    assert toml_result.stderr == ""
+    assert toml_result.stderr == json_result.stderr
     entry = json.loads(json_result.stdout)["memory"]
     assert tomllib.loads(toml_result.stdout) == {
         "memory": {"args": entry["args"], "command": entry["command"]}
