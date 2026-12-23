@@ -462,7 +462,8 @@ the Store.
 
 ### 12.2 Prepare the three capture phases
 
-This pauses twice for the real macOS owner-presence decision. Nothing in the
+This pauses for the real macOS owner-presence decision before each of its three
+scans and twice more for reviews. Nothing in the
 tool simulates, automates, or bypasses that decision. It is resumable: rerun
 the same command after an interruption and it revalidates every recorded
 boundary before continuing.

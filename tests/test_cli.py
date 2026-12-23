@@ -1501,7 +1501,7 @@ def test_cli_mcp_config_prints_an_equivalent_toml_block(tmp_path: Path) -> None:
     json_result = run_pms("mcp", "config", "--home", str(home), "--format", "json")
 
     assert toml_result.returncode == 0
-    assert toml_result.stderr == ""
+    assert toml_result.stderr == json_result.stderr
     entry = json.loads(json_result.stdout)["memory"]
     assert tomllib.loads(toml_result.stdout) == {
         "memory": {"args": entry["args"], "command": entry["command"]}

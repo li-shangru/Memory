@@ -1958,7 +1958,8 @@ advise the owner:
   offer (correction; owner places or captures)
 
 inbox:
-  scan one batch -> read every source -> create/edit one change set,
+  tell the owner their Mac will ask -> scan one batch; a refused scan sealed
+  nothing, so stop -> read every source -> create/edit one change set,
   tagging a proposal `standing` when its evidence explicitly states a
   durable preference, pattern, or constraint meant to guide future advice,
   but not for an incidental fact, one-time choice, or temporary state,

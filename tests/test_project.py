@@ -287,6 +287,7 @@ def test_active_tree_contains_only_the_provider_free_store_distribution() -> Non
         "test_inbox.py",
         "test_inbox_observation.py",
         "test_inbox_relocation.py",
+        "test_inbox_scan_approval.py",
         "test_inbox_seam.py",
         "test_initialization.py",
         "test_keys.py",

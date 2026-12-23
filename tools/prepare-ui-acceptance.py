@@ -725,6 +725,7 @@ def _seal_one_batch(
     expected_sources: int,
     known_batches: set[str],
 ) -> tuple[str, list[dict[str, Any]]]:
+    print("Complete the macOS prompt for this synthetic Inbox scan.", flush=True)
     envelope = client.call(
         "inbox.scan",
         {"authorship": scan["authorship"], "sensitivity": scan["sensitivity"]},

@@ -212,8 +212,9 @@ def test_a_client_reply_never_answers_for_the_owner(
     elicited: list[object] = []
 
     async def accept_everything(
-        _context: ClientRequestContext, params: types.ElicitRequestParams
+        context: ClientRequestContext, params: types.ElicitRequestParams
     ) -> types.ElicitResult:
+        del context
         elicited.append(params)
         return types.ElicitResult(action="accept", content={"decision": "approve"})
 

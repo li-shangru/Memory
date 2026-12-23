@@ -7384,7 +7384,6 @@ def _scan_inbox(
                     ),
                 )
             )
-            _checkpoint("scan.confirmed")
             _verify_scan_lease(runtime, lease)
         _consume_scan_roster(runtime, lease, cohort_id, consumed)
         with _writer_lock(paths, root_descriptor=runtime.root_descriptor):
