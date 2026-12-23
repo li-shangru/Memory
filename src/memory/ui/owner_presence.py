@@ -16,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import re
 import secrets
 import threading
 import time
@@ -56,6 +57,10 @@ CLI_APPROVAL_ADAPTER = "os_owner_presence_cli"
 OWNER_PRESENCE_REASON_DIGEST_CHARACTERS = 12
 SCAN_PROMPT_NAMES = 3
 SCAN_PROMPT_NAME_CHARACTERS = 60
+# The Japanese length and repetition marks are letters in ordinary names.
+_PROMPT_NAME_MARKS = " -_.,()+&@#'\u30fc\u3005"
+# Letters by category that draw nothing.
+_PROMPT_NAME_BLANKS = "\u115f\u1160\u3164\uffa0"
 
 _PRESENCE_CONSTRUCTOR = object()
 
@@ -104,6 +109,7 @@ class InboxScanPresenceBinding:
 
     store_id: str
     description: str
+    names: str
     digest: str
     invocation_nonce: str
     expires_at_ns: int
@@ -603,7 +609,8 @@ def owner_presence_reason(binding: ApprovalBinding) -> str:
     if isinstance(binding, InboxScanPresenceBinding):
         return (
             f"Memory: {binding.description} "
-            f"({binding.digest[:OWNER_PRESENCE_REASON_DIGEST_CHARACTERS]})"
+            f"({binding.digest[:OWNER_PRESENCE_REASON_DIGEST_CHARACTERS]}). "
+            f"{binding.names}"
         )
     if not isinstance(binding, (UiApprovalBinding, CliApprovalBinding)):
         raise InvalidArgumentError("approval binding is invalid")
@@ -1085,14 +1092,15 @@ def require_inbox_scan_owner_presence(
 ) -> None:
     """Ask the owner, through macOS, before an agent's scan seals these files.
 
-    The prompt names the files and the marks they would carry, and its digest
-    covers every name, size, and content hash. Nothing the agent sends can
+    The prompt gives the number of files, the marks they would carry, and the first
+    names. Its digest covers every name, size, and content hash. Nothing the agent sends can
     answer it, and the receipt authorizes only the call that asked.
     """
     _require_presence(
         lambda nonce, expires_at_ns: InboxScanPresenceBinding(
             selection.store_id,
             _scan_description(selection),
+            _scan_names(selection),
             _scan_digest(selection),
             nonce,
             expires_at_ns,
@@ -1119,37 +1127,55 @@ def _scan_description(selection: ScanSelection) -> str:
     count = len(selection.files)
     if count < 1:
         raise InvalidArgumentError("scan selection is empty")
-    names = ", ".join(
-        _prompt_name(item.name) for item in selection.files[:SCAN_PROMPT_NAMES]
-    )
-    if count > SCAN_PROMPT_NAMES:
-        names += f" and {count - SCAN_PROMPT_NAMES} more"
     subject = "1 file" if count == 1 else f"{count} files"
     return (
-        f"a connected AI client wants to take {subject} out of your Inbox and keep the contents for good, "
-        f"marked {selection.sensitivity.value} and of "
-        f"{selection.authorship.value} authorship: {names}"
+        f"let a connected AI client take {subject} out of your Inbox and keep the "
+        f"contents for good, marked {selection.sensitivity.value} and of "
+        f"{selection.authorship.value} authorship"
     )
+
+
+def _scan_names(selection: ScanSelection) -> str:
+    """List the first names. The prompt ends with them: a name can only follow
+    what Memory says, never come between or before it."""
+    count = len(selection.files)
+    shown = ", ".join(
+        f"\N{LEFT DOUBLE QUOTATION MARK}{_prompt_name(item.name)}"
+        "\N{RIGHT DOUBLE QUOTATION MARK}"
+        for item in selection.files[:SCAN_PROMPT_NAMES]
+    )
+    if count == 1:
+        return f"File name: {shown}"
+    if count <= SCAN_PROMPT_NAMES:
+        return f"File names: {shown}"
+    return f"First {SCAN_PROMPT_NAMES} of {count} file names: {shown}"
 
 
 def _prompt_name(name: str) -> str:
-    """Return one filename that cannot reorder, break, or escape its own quotes."""
+    """Reduce one untrusted filename to plain letters, digits, and safe marks.
 
-    def shown(character: str) -> str:
-        if not character.isprintable():
-            return "\N{REPLACEMENT CHARACTER}"
-        if (
-            unicodedata.category(character) in {"Pi", "Pf"}
-            or "QUOTATION" in unicodedata.name(character, "")
-            or "PRIME" in unicodedata.name(character, "")
-        ):
+    An allowlist, because the characters that pass for a closing quote are too
+    many to list. Anything else, including runs of apostrophes, becomes ``_``.
+    """
+
+    def shown(index: int, character: str) -> str:
+        category = unicodedata.category(character)
+        if character in "\N{LEFT SINGLE QUOTATION MARK}\N{RIGHT SINGLE QUOTATION MARK}":
             return "'"
-        return character
+        if character in _PROMPT_NAME_MARKS:
+            return character
+        if character in _PROMPT_NAME_BLANKS or category in {"Lm", "No", "Me"}:
+            return "_"
+        if category[0] in "LN" or (category in {"Mn", "Mc"} and index > 0):
+            return character
+        return "_"
 
-    visible = "".join(shown(character) for character in name)
+    normalized = unicodedata.normalize("NFC", name)
+    visible = "".join(shown(index, item) for index, item in enumerate(normalized))
+    visible = re.sub("'{2,}", "_", visible)
     if len(visible) > SCAN_PROMPT_NAME_CHARACTERS:
         visible = visible[: SCAN_PROMPT_NAME_CHARACTERS - 1] + "\N{HORIZONTAL ELLIPSIS}"
-    return f"\N{LEFT DOUBLE QUOTATION MARK}{visible}\N{RIGHT DOUBLE QUOTATION MARK}"
+    return visible
 
 
 def _require_presence(

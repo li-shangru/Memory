@@ -705,14 +705,15 @@ recovery reuses the batch ID after a crash.
 A scan an agent starts needs the owner's approval, because sealing cannot be
 undone. After the exact files are selected and hashed, and before any file is
 claimed, the MCP server requests macOS owner presence
-itself. The prompt states the file count, up to three names, the declared
-authorship and sensitivity, and a digest over the Store, every name, length, and
-content hash, and both marks. The request is bound to that one call, expires after
+itself. The prompt states the file count, the declared authorship and
+sensitivity, a digest over the Store, every name, length, and content hash, and both
+marks, and last up to three names. Names are reduced to letters, digits, and a few
+plain marks, so one cannot pass for the prompt's own text. The request is bound to that one call, expires after
 120 seconds, and leaves no reusable capability. Its receipt cannot come from a
 tool argument, an elicitation reply, or `--trust-elicitation`. Refusal, timeout,
 or an unavailable prompt returns `owner_approval_required` with every file still in
 the Inbox. It also retires the cohort, so the next scan starts from the files present
-then. After approval the existing claim checks still
+then, and names that sort earlier may go ahead of files it had deferred. After approval the existing claim checks still
 compare each file's identity and content hash, so a file replaced or rewritten
 while the owner decides is not captured. The writer lock is not held while the
 owner decides; the scanner lease is, so a competing scan reports `busy`. A claim

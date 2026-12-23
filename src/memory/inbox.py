@@ -7389,7 +7389,7 @@ def _scan_inbox(
                 # The owner may now rearrange the Inbox, so the next scan must
                 # look again instead of finishing a cohort they turned down.
                 # Failing to forget it must not hide the refusal.
-                with suppress(StoreError, OSError):
+                with suppress(Exception):
                     _consume_scan_roster(runtime, lease, cohort_id, roster)
                 raise
             _verify_scan_lease(runtime, lease)

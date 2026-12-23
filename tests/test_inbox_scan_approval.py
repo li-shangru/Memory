@@ -112,9 +112,10 @@ def test_owner_is_asked_about_the_exact_files_before_they_move(
     assert seen == [before]
     (reason,) = prompt.reasons
     assert reason.startswith(
-        "Memory: a connected AI client wants to take 5 files out of your Inbox and keep the contents for good, "
-        "marked sensitive and of external authorship: “a.md”, “b.md”, “c.md” and 2 more ("
+        "Memory: let a connected AI client take 5 files out of your Inbox and keep "
+        "the contents for good, marked sensitive and of external authorship ("
     )
+    assert reason.endswith("). First 3 of 5 file names: “a.md”, “b.md”, “c.md”")
 
 
 @pytest.mark.parametrize(
@@ -281,41 +282,50 @@ def test_an_approved_scan_interrupted_midway_finishes_without_asking_again(
     assert again.calls == 0
 
 
+def names_shown(*names: str) -> str:
+    return owner_presence._scan_names(
+        ScanSelection(
+            store_id="0" * 32,
+            authorship=Authorship.UNKNOWN,
+            sensitivity=Sensitivity.RESTRICTED,
+            files=tuple(ScanSelectionFile(name, 1, "0" * 64) for name in names),
+        )
+    )
+
+
+def test_ordinary_file_names_stay_readable() -> None:
+    names = (
+        "Bob’s plan (v2).md",
+        "会议记录 ー 12月.md",
+        "re\u0301sume\u0301 & notes.pdf",
+    )
+    assert names_shown(*names) == (
+        "File names: “Bob's plan (v2).md”, “会议记录 ー 12月.md”, “résumé & notes.pdf”"
+    )
+
+
 def test_a_file_name_cannot_rewrite_the_prompt() -> None:
     """Catch a crafted name reordering, breaking, or burying the owner's prompt."""
-    names = ("safe\u202egnp.md", "line\nbreak.md", "x" * 200 + ".md")
-    selection = ScanSelection(
-        store_id="0" * 32,
-        authorship=Authorship.UNKNOWN,
-        sensitivity=Sensitivity.RESTRICTED,
-        files=tuple(ScanSelectionFile(name, 1, "0" * 64) for name in names),
-    )
-    description = owner_presence._scan_description(selection)
-    assert "\u202e" not in description and "\n" not in description
-    assert "“safe\N{REPLACEMENT CHARACTER}gnp.md”" in description
-    assert "“line\N{REPLACEMENT CHARACTER}break.md”" in description
-    assert len(description) < 320
-    assert description.startswith(
-        "a connected AI client wants to take 3 files out of your Inbox"
-    )
+    shown = names_shown("safe\u202egnp.md", "line\nbreak.md", "x" * 200 + ".md")
+    assert shown.startswith("File names: “safe_gnp.md”, “line_break.md”, “xxx")
+    assert len(shown) < 120
+    assert names_shown("\u0338a.md") == "File name: “_a.md”"
+    assert names_shown("a\u3164\u2800b.md") == "File name: “a__b.md”"
 
 
-@pytest.mark.parametrize("closing", ("”", "“", '"', "„", "»", "″", "＂", "❞", "〞"))
+@pytest.mark.parametrize(
+    "closing",
+    (
+        *'”“"„»″＂❞〞',
+        *"\u02ee\u02dd\u05f4\u3003\u02f6\u02bc\u00b4\uff07\u2036",
+        "''",
+        "’’",
+    ),
+)
 def test_a_file_name_cannot_close_its_own_quotes(closing: str) -> None:
     """Catch a name that ends its quotation and then speaks as the prompt."""
-    selection = ScanSelection(
-        store_id="0" * 32,
-        authorship=Authorship.UNKNOWN,
-        sensitivity=Sensitivity.RESTRICTED,
-        files=(
-            ScanSelectionFile(
-                f"a.md{closing} (0123456789ab). Touch ID to cancel", 1, "0" * 64
-            ),
-        ),
-    )
-    description = owner_presence._scan_description(selection)
-    assert description.endswith("“a.md' (0123456789ab). Touch ID to cancel”")
-    assert description.count("“") == description.count("”") == 1
+    shown = names_shown(f"a.md{closing} (0123456789ab). Touch ID to cancel")
+    assert shown == "File name: “a.md_ (0123456789ab). Touch ID to cancel”"
 
 
 def test_the_prompt_digest_covers_every_file_and_mark() -> None:
