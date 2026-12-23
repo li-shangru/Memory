@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {% if csrf_token %}<meta name="memory-csrf" content="{{ csrf_token }}">{% endif %}
   <title>{% block title %}Memory{% endblock %}</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/app.css">
   <script src="/static/ui.js" defer></script>
   {%- block head_scripts %}{% endblock %}

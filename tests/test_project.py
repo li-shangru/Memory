@@ -903,6 +903,7 @@ def test_wheel_contains_only_the_store_package_schema_and_console_entrypoint(
         "memory/ui/routes/reviews.py",
         "memory/ui/static/app.css",
         "memory/ui/static/bootstrap.js",
+        "memory/ui/static/icon.svg",
         "memory/ui/static/ui.js",
         "memory/ui/templates/base.html",
         "memory/ui/templates/inbox/index.html",
