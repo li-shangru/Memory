@@ -54,8 +54,8 @@ flowchart LR
 
 1. Put **copies** of notes or documents into the Inbox, or upload them through
    the local UI.
-2. Ask your connected agent to process the Inbox. macOS asks you first, naming
-   the files, because taking them cannot be undone. The agent then proposes one
+2. Ask your connected agent to process the Inbox. macOS asks you first, with
+   the number of files and the first names, because taking them cannot be undone. The agent then proposes one
    review accounting for every source in that batch.
 3. Open **Pending Reviews** in `memory ui`. Inspect the proposals and evidence,
    make changes, then approve the exact revision through macOS authentication.

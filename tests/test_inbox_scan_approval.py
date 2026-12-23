@@ -112,7 +112,7 @@ def test_owner_is_asked_about_the_exact_files_before_they_move(
     assert seen == [before]
     (reason,) = prompt.reasons
     assert reason.startswith(
-        "Memory: take 5 files out of your Inbox and keep the contents for good, "
+        "Memory: a connected AI client wants to take 5 files out of your Inbox and keep the contents for good, "
         "marked sensitive and of external authorship: “a.md”, “b.md”, “c.md” and 2 more ("
     )
 
@@ -160,12 +160,23 @@ def test_a_file_changed_while_the_owner_decides_is_not_sealed(
     # The same-size, same-time rewrite is only visible to the content hash.
     names = {source.original_name for source in list_sources(synthetic_store).items}
     assert "a.md" not in names
-    kept = [
-        path.read_bytes()
-        for root in (synthetic_store.inbox, synthetic_store.inbox_claims)
-        for path in root.rglob("a.md")
-    ]
-    assert kept == [changed]
+    assert target.read_bytes() == changed
+
+
+def test_a_refused_scan_does_not_hide_files_that_arrive_afterwards(
+    synthetic_store: RuntimePaths, owner: Owner
+) -> None:
+    """Catch a declined batch making the next one look empty."""
+    drop(synthetic_store, "a.md")
+    owner("cancelled")
+    assert scan(synthetic_store)["error"]["code"] == "owner_approval_required"
+    (synthetic_store.inbox / "a.md").unlink()
+    drop(synthetic_store, "b.md")
+
+    owner()
+    sealed = scan(synthetic_store)
+    assert sealed["data"]["source_count"] == 1
+    assert "issues" not in sealed
 
 
 def test_a_file_added_while_the_owner_decides_waits_for_the_next_scan(
@@ -284,7 +295,27 @@ def test_a_file_name_cannot_rewrite_the_prompt() -> None:
     assert "“safe\N{REPLACEMENT CHARACTER}gnp.md”" in description
     assert "“line\N{REPLACEMENT CHARACTER}break.md”" in description
     assert len(description) < 320
-    assert description.startswith("take 3 files out of your Inbox")
+    assert description.startswith(
+        "a connected AI client wants to take 3 files out of your Inbox"
+    )
+
+
+@pytest.mark.parametrize("closing", ("”", "“", '"', "„", "»", "″", "＂", "❞", "〞"))
+def test_a_file_name_cannot_close_its_own_quotes(closing: str) -> None:
+    """Catch a name that ends its quotation and then speaks as the prompt."""
+    selection = ScanSelection(
+        store_id="0" * 32,
+        authorship=Authorship.UNKNOWN,
+        sensitivity=Sensitivity.RESTRICTED,
+        files=(
+            ScanSelectionFile(
+                f"a.md{closing} (0123456789ab). Touch ID to cancel", 1, "0" * 64
+            ),
+        ),
+    )
+    description = owner_presence._scan_description(selection)
+    assert description.endswith("“a.md' (0123456789ab). Touch ID to cancel”")
+    assert description.count("“") == description.count("”") == 1
 
 
 def test_the_prompt_digest_covers_every_file_and_mark() -> None:

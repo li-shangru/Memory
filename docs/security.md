@@ -11,7 +11,7 @@ of independent security certification.
   memories are approved. Connect only trusted clients.
 - An agent's Inbox scan requires your approval through macOS owner presence,
   because sealing cannot be undone. The prompt comes from the Memory server and
-  names the files. No tool argument answers it, and neither does
+  gives the number of files and up to three names. No tool argument answers it, and neither does
   `--trust-elicitation`. Declining leaves every file in the Inbox.
 - The default write flow requires approval of an exact review revision through
   macOS owner presence. The optional `--trust-elicitation` configuration changes

@@ -22,8 +22,9 @@ visibly in that client's configuration file.
 
 That opt-in covers reviews only. When the client calls `inbox.scan`, macOS asks
 you for Touch ID or your password every time, because sealing files cannot be
-undone, and the call waits up to two minutes for your answer. If the client gives
-up sooner, your answer still counts: a batch you approved appears in `inbox.list`.
+undone, and the call waits up to two minutes for your answer. Some clients give up on a call after about a
+minute; raise the client's tool timeout if it has one. If the client gives up sooner,
+your answer still counts: a batch you approved appears in `inbox.list`.
 A client on a Mac where no one can see the prompt cannot scan.
 
 ### Print the MCP server entry

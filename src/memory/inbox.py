@@ -16,7 +16,7 @@ import stat
 import time
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Mapping
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -37,6 +37,7 @@ from memory.errors import (
     SourceTooLargeError,
     StaleCursorError,
     StoreBusyError,
+    StoreError,
     StoreUnavailableError,
 )
 from memory.keys import load_master_key
@@ -411,8 +412,8 @@ def scan_inbox(
     """Seal one settled, nonempty inbox pass into encrypted custody.
 
     ``confirm`` receives the exact files about to be sealed before anything is
-    consumed, claimed, or moved. When it raises, every file stays in the Inbox
-    and the next scan sees the same files. Custody then revalidates each file's
+    claimed or moved. When it raises, every file stays in the Inbox and the next
+    scan starts from what is there then. Custody then revalidates each file's
     identity and digest, so an approval never extends to different bytes. A scan
     an agent can start must pass it; see ``memory.mcp_server``.
     """
@@ -7370,20 +7371,27 @@ def _scan_inbox(
         _verify_scan_lease(runtime, lease)
         if confirm is not None and selected:
             # Asked outside the Store writer lock, because the owner may take a
-            # while, and before the roster is consumed, so that a refusal
-            # leaves nothing changed. A claim interrupted by a crash is
+            # while, and before any file is claimed, so that a refusal leaves
+            # every file in place. A claim interrupted by a crash is
             # completed above without asking again: it was already approved.
-            confirm(
-                ScanSelection(
-                    store_id=load_runtime_identity(paths).store_id,
-                    authorship=authorship,
-                    sensitivity=sensitivity,
-                    files=tuple(
-                        ScanSelectionFile(item.name, item.size, item.sha256)
-                        for item in selected
-                    ),
-                )
+            selection = ScanSelection(
+                store_id=load_runtime_identity(paths).store_id,
+                authorship=authorship,
+                sensitivity=sensitivity,
+                files=tuple(
+                    ScanSelectionFile(item.name, item.size, item.sha256)
+                    for item in selected
+                ),
             )
+            try:
+                confirm(selection)
+            except StoreError:
+                # The owner may now rearrange the Inbox, so the next scan must
+                # look again instead of finishing a cohort they turned down.
+                # Failing to forget it must not hide the refusal.
+                with suppress(StoreError, OSError):
+                    _consume_scan_roster(runtime, lease, cohort_id, roster)
+                raise
             _verify_scan_lease(runtime, lease)
         _consume_scan_roster(runtime, lease, cohort_id, consumed)
         with _writer_lock(paths, root_descriptor=runtime.root_descriptor):

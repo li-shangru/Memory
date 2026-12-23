@@ -1717,8 +1717,8 @@ def _with_approval_handoff(
 ) -> StoreError:
     """Give a refused apply the exact invocation that approves its revision.
 
-    Only the approval tool raises these two codes, and both leave the
-    displayed revision unapplied. `approve_and_apply` validates the revision
+    From the approval tool, both codes leave the displayed revision unapplied.
+    A refused scan has no revision and carries no handoff. `approve_and_apply` validates the revision
     against the current draft and the digest against the stored revision
     before it raises either, so the triple echoed back here is already
     known-good; a stale revision or wrong digest fails earlier under its own

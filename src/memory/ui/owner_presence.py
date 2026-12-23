@@ -19,6 +19,7 @@ import json
 import secrets
 import threading
 import time
+import unicodedata
 from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -1125,18 +1126,27 @@ def _scan_description(selection: ScanSelection) -> str:
         names += f" and {count - SCAN_PROMPT_NAMES} more"
     subject = "1 file" if count == 1 else f"{count} files"
     return (
-        f"take {subject} out of your Inbox and keep the contents for good, "
+        f"a connected AI client wants to take {subject} out of your Inbox and keep the contents for good, "
         f"marked {selection.sensitivity.value} and of "
         f"{selection.authorship.value} authorship: {names}"
     )
 
 
 def _prompt_name(name: str) -> str:
-    """Return one filename that cannot rewrite or reorder the prompt around it."""
-    visible = "".join(
-        character if character.isprintable() else "\N{REPLACEMENT CHARACTER}"
-        for character in name
-    )
+    """Return one filename that cannot reorder, break, or escape its own quotes."""
+
+    def shown(character: str) -> str:
+        if not character.isprintable():
+            return "\N{REPLACEMENT CHARACTER}"
+        if (
+            unicodedata.category(character) in {"Pi", "Pf"}
+            or "QUOTATION" in unicodedata.name(character, "")
+            or "PRIME" in unicodedata.name(character, "")
+        ):
+            return "'"
+        return character
+
+    visible = "".join(shown(character) for character in name)
     if len(visible) > SCAN_PROMPT_NAME_CHARACTERS:
         visible = visible[: SCAN_PROMPT_NAME_CHARACTERS - 1] + "\N{HORIZONTAL ELLIPSIS}"
     return f"\N{LEFT DOUBLE QUOTATION MARK}{visible}\N{RIGHT DOUBLE QUOTATION MARK}"

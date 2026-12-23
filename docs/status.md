@@ -19,7 +19,12 @@ The next release note must name those versions.
 What behaves differently:
 
 - An agent can no longer process the Inbox while nobody is at the Mac. The call
-  returns `owner_approval_required` after at most two minutes.
+  returns `owner_approval_required` after at most two minutes, and can outlast a
+  client's own timeout while the prompt is open.
+- `memory mcp config` also writes to stderr. Standard output is unchanged.
+- The MCP contract digest changed with the `inbox.scan` description.
+- A staged-intake batch whose scan is declined stays in the Inbox and keeps its
+  transaction open until the owner approves a scan of it.
 - The packaged Skill and the staged-intake companion changed. Update installed
   copies with `memory skill install` or the delivery script.
 

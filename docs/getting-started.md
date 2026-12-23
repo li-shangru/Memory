@@ -57,7 +57,7 @@ Ask your connected agent:
 > reason for the decision and the revisit date, with their source evidence.
 
 Before anything leaves the Inbox, macOS asks for your Touch ID or password and
-names the files. If you cancel, or nobody answers within two minutes, the files
+shows how many files the agent wants, with the first names. If you cancel, or nobody answers within two minutes, the files
 stay where they are; ask the agent again when you are ready.
 
 The model may propose different wording or more than one item. Check its
