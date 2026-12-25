@@ -1,7 +1,7 @@
 # Verification
 
 Different checks support different claims. See the
-[current source receipt](../acceptance/v1.13.0-acceptance.md) for the public
+[current source receipt](../acceptance/v1.14.0-acceptance.md) for the public
 distribution's recorded checks.
 
 | Claim | Procedure |

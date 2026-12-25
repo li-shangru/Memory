@@ -1,7 +1,7 @@
 # Agent Guide — Memory
 
-Memory is a local encrypted evidence store, with current source version v1.13.0.
-[Release and installation status](docs/acceptance/v1.13.0-acceptance.md) are
+Memory is a local encrypted evidence store, with current source version v1.14.0.
+[Release and installation status](docs/acceptance/v1.14.0-acceptance.md) are
 recorded separately. Agents retrieve retained evidence and reason; canonical
 memory changes only through an exact owner-approved Memory Review.
 
@@ -19,7 +19,7 @@ Chromium browser journeys. `./tools/check.sh` also verifies the configured local
 installation. See [Contributing](docs/contributing.md) for setup.
 
 Record Memory-specific lessons in [repository knowledge](docs/knowledge.md).
-Record lessons used by two or more projects in the maintainer’s Atelier shared knowledge.
+Record lessons used by two or more projects in the maintainer’s Manual shared knowledge.
 
 ## Authority and scope
 

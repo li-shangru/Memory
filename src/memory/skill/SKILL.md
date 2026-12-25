@@ -42,7 +42,7 @@ cursor, a stale revision or head — refetch the current state and try again.
 When false, read `details` for the offending edit, identifier, or unaccounted
 sources; repeating the same call cannot fix it.
 
-This Skill targets product version `1.13.0` and contract digest
+This Skill targets product version `1.14.0` and contract digest
 `6b27df329586683aed755b5078586753e067d85e6c41f8e0a66b85cef9b38ae1`. If the
 first `store.status` reports a different `product_version` or
 `mcp_contract_digest`, this copy is stale: tell the owner to run

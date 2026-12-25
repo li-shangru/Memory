@@ -1,7 +1,7 @@
 # Memory technical design
 
-- **Source version:** v1.13.0, with
-  [public source verification](acceptance/v1.13.0-acceptance.md) recorded
+- **Source version:** v1.14.0, with
+  [public source verification](acceptance/v1.14.0-acceptance.md) recorded
   separately. This document is the product contract for the implementation;
   the code and tests in this repository realize it.
 - **Scope:** the encrypted Store, capture and review workflow, generic MCP
@@ -2400,4 +2400,4 @@ Product boundaries a maintainer should know:
    are outside the UI's protection boundary (section 10.1). Periodic security
    re-review is warranted as the product evolves.
 
-Current source checks are recorded in the [public qualification receipt](acceptance/v1.13.0-acceptance.md). Historical private audit reports are not included.
+Current source checks are recorded in the [public qualification receipt](acceptance/v1.14.0-acceptance.md). Historical private audit reports are not included.
