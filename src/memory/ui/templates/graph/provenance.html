@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set nav = "graph" %}
 {% from "graph/_scene.html" import scene as graph_scene, legend as graph_legend %}
 {% block title %}Graph · Memory{% endblock %}
 {% block head_scripts %}<script src="/static/graph.js" defer></script>{% endblock %}
@@ -41,7 +42,7 @@
 {% if active_filters %}
 <section aria-labelledby="graph-active-filters-heading">
   <h2 id="graph-active-filters-heading">Active filters</h2>
-  <p class="section-lede">A filter asks about memories. Sources and batches stay only where they still explain one, so a source that produced nothing is hidden here — not missing from the Store.</p>
+  <p class="section-lede">A filter asks about memories. Sources and batches stay only where they still explain one, so a source that produced nothing is hidden here. It is not missing from the Store.</p>
   <div class="active-filters">
   {% for active in active_filters %}
     <form method="post" action="/graph/{{ lens }}/filter" data-remove-filter data-authenticated-post>

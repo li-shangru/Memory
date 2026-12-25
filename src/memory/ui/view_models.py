@@ -198,6 +198,8 @@ class OwnerMemoryDetail:
     governs: tuple[OwnerGuardAttachment, ...] = ()
     guards_next_cursor: str | None = None
     governs_next_cursor: str | None = None
+    source_names: tuple[tuple[str, str], ...] = ()
+    """The name each cited source was captured under, for the owner to read."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -290,6 +292,9 @@ class OwnerReviewRosterItem:
     target_lineage_id: str | None
     statement_preview: str
     statement_elided: bool
+    sensitivity: Sensitivity = Sensitivity.NORMAL
+    replaced_sensitivity: Sensitivity | None = None
+    """The effective level of the memory a correction would replace."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -298,6 +303,7 @@ class OwnerReviewRosterSource:
     source_id: str
     blob_digest: str
     coverage: Literal["used", "no_memory", "unaccounted"]
+    original_name: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -307,6 +313,7 @@ class OwnerSourceDecision:
     blob_digest: str
     coverage: Literal["used", "no_memory", "unaccounted"]
     reason: str | None
+    original_name: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -403,6 +410,7 @@ class OwnerReviewItemComparison:
     predecessor: OwnerMemorySummary | None
     proposal_evidence: tuple[EvidenceLocator, ...]
     predecessor_evidence: tuple[EvidenceLocator, ...]
+    predecessor_source_names: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

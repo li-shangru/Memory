@@ -7,6 +7,7 @@ from memory.ui.presentation import (
     MAX_ROSTER_PREVIEW_CHARS,
     compare_statements,
     memory_validity,
+    plain_dates,
     relevant_guard_changes,
     roster_statement_preview,
 )
@@ -84,7 +85,7 @@ def test_open_loop_horizon_is_due_without_calling_the_memory_expired() -> None:
 
     assert past.status == "revisit_due"
     assert past.end_label == "Revisit horizon 2032-04"
-    assert "Revisit is due" in past.summary
+    assert "Time to look again" in past.summary
     assert "expired" not in past.summary.lower()
     assert uncertain.status == "revisit_uncertain"
     assert "precision" in uncertain.summary
@@ -131,3 +132,13 @@ def test_guard_changes_match_a_correction_target_lineage_once() -> None:
         ("proposed", "guards"),
         ("revoked", "governed_by"),
     ]
+
+
+def test_a_recorded_date_is_written_out_and_other_text_is_left_alone() -> None:
+    """Catch a date read aloud as a number, or one changed inside other text."""
+    day = "December\N{NO-BREAK SPACE}3, 2026"
+
+    assert plain_dates("On 2026-12-03.") == f"On {day}."
+    assert plain_dates("From 2026-12-03 to 2027-01") == f"From {day} to January 2027"
+    for unchanged in ("2026", "12026-12-03", "2026-13-03", "2026-12-034", ""):
+        assert plain_dates(unchanged) == unchanged

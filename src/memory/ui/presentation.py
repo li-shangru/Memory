@@ -14,6 +14,23 @@ from memory.ui.view_models import OwnerDraftGuardLink
 
 MAX_ROSTER_PREVIEW_CHARS = 160
 MAX_FINE_DIFF_TOKENS = 512
+_ISO_DATE = re.compile(
+    r"(?<![\w-])(\d{4})-(0[1-9]|1[0-2])(?:-(0[1-9]|[12]\d|3[01]))?(?![\w-])"
+)
+_MONTHS = (
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
 _DIFF_TOKEN = re.compile(r"\s+|\w+|[^\w\s]", re.UNICODE)
 
 type ValidityStatus = Literal[
@@ -35,6 +52,24 @@ type ValidityStatus = Literal[
 class StatementChange:
     text: str
     kind: Literal["unchanged", "added", "removed"]
+
+
+def plain_dates(text: str) -> str:
+    """Write recorded dates the way they are said, at the precision recorded.
+
+    Only for text this product composes. Stored statements and tags are the
+    owner's own words and are never rewritten.
+    """
+
+    def written(match: re.Match[str]) -> str:
+        year, month, day = match.groups()
+        name = _MONTHS[int(month) - 1]
+        # The space between the month and its day never breaks.
+        return (
+            f"{name}\N{NO-BREAK SPACE}{int(day)}, {year}" if day else f"{name} {year}"
+        )
+
+    return _ISO_DATE.sub(written, text)
 
 
 @dataclass(frozen=True, slots=True)
@@ -276,10 +311,10 @@ def memory_validity(
             horizon_min, horizon_max = partial_date_bounds(valid_to)
             if horizon_max < today or horizon_min == horizon_max == today:
                 horizon_status = "revisit_due"
-                horizon_note = f"Open loop. Revisit is due; its horizon is {valid_to}."
+                horizon_note = f"Open loop. Time to look again: its date is {valid_to}."
             elif horizon_min > today:
                 horizon_status = "revisit_future"
-                horizon_note = f"Open loop. Its revisit horizon is {valid_to}."
+                horizon_note = f"Open loop. Look again by {valid_to}."
             else:
                 horizon_status = "revisit_uncertain"
                 horizon_note = (

@@ -49,6 +49,7 @@ from memory.ui.owner_presence import (
 from memory.ui.presentation import (
     compare_statements,
     memory_validity,
+    plain_dates,
     review_guard_endpoint_href,
     review_item_edit_href,
     review_item_href,
@@ -67,12 +68,22 @@ from memory.ui.routes.sources import SourceService, source_routes
 from memory.ui.routes.status import status_endpoint
 
 _PACKAGE_ROOT = Path(__file__).resolve().parent
+_FONT_FILES = tuple(
+    f"HouseSerif-{size}-{weight}{part}.woff2"
+    for size in ("Display", "Text")
+    for weight in ("Regular", "Semibold")
+    for part in ("", "-ext", "-greek")
+)
 _STATIC_ASSETS = {
     "/static/app.css": ("app.css", "text/css; charset=utf-8"),
+    "/static/arrow-dark.svg": ("arrow-dark.svg", "image/svg+xml"),
+    "/static/arrow.svg": ("arrow.svg", "image/svg+xml"),
     "/static/bootstrap.js": ("bootstrap.js", "text/javascript; charset=utf-8"),
+    "/static/design.css": ("design.css", "text/css; charset=utf-8"),
     "/static/graph.js": ("graph.js", "text/javascript; charset=utf-8"),
     "/static/icon.svg": ("icon.svg", "image/svg+xml"),
     "/static/ui.js": ("ui.js", "text/javascript; charset=utf-8"),
+    **{f"/static/{name}": (f"fonts/{name}", "font/woff2") for name in _FONT_FILES},
 }
 _PUBLIC_GETS = frozenset({"/bootstrap", *_STATIC_ASSETS})
 _MUTATING_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
@@ -128,7 +139,7 @@ _SECURITY_HEADERS = {
     "X-Frame-Options": "DENY",
     "Content-Security-Policy": (
         "default-src 'none'; script-src 'self'; style-src 'self'; "
-        "img-src 'self'; connect-src 'self'; form-action 'self'; "
+        "img-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; "
         "base-uri 'none'; frame-ancestors 'none'"
     ),
 }
@@ -161,6 +172,16 @@ def memory_time(value: object) -> str:
         return "not recorded"
     try:
         return datetime.fromtimestamp(value).strftime("%Y-%m-%d %H:%M")
+    except OSError, OverflowError, ValueError:
+        return "not recorded"
+
+
+def memory_day(value: object) -> str:
+    """Render one stored epoch second as the local day, ``December 3, 2026``."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        return "not recorded"
+    try:
+        return plain_dates(datetime.fromtimestamp(value).strftime("%Y-%m-%d"))
     except OSError, OverflowError, ValueError:
         return "not recorded"
 
@@ -234,6 +255,8 @@ def create_ui_app(
     )
     templates.filters["memory_time"] = memory_time
     templates.filters["filesize"] = filesize
+    templates.filters["memory_day"] = memory_day
+    templates.filters["plain_dates"] = plain_dates
     templates.globals["compare_statements"] = compare_statements
     templates.globals["memory_validity"] = memory_validity
     templates.globals["review_guard_endpoint_href"] = review_guard_endpoint_href

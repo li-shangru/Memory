@@ -209,7 +209,12 @@ STATE_ATTRIBUTE_TEXT = {
     "data-coverage": ("{{ source.coverage }}", "{{ decision.coverage }}"),
     "data-review-state": ("Review ", "Digest "),
     "data-revision-lifecycle": ("{{ entry.lifecycle.replace",),
-    "data-sensitivity": ("Effective sensitivity:", "sensitivity_dot("),
+    "data-sensitivity": (
+        "Effective sensitivity:",
+        "sensitivity_dot(",
+        "sensitivity_first(",
+        "sensitivity_sentence(",
+    ),
     "data-level": ('class="sensitivity-label">{{ level }}',),
     "data-kind": (">{{ kind }}<",),
     "data-link-status": ('class="state-tag">{{ link.status }}',),
@@ -228,21 +233,42 @@ STATE_ATTRIBUTE_TEXT = {
 # halves; without them this entry would be exactly the regression this test
 # exists to catch.
 COLOR_STATE_ATTRIBUTES = frozenset(
-    {"data-level", "data-kind", "data-link-status", "data-sensitivity"}
+    {"data-level", "data-link-status", "data-sensitivity"}
 )
 CONTRAST_MATRIX = (
-    ("--text", "--background", 4.5),
-    ("--text", "--surface", 4.5),
-    ("--text", "--raised", 4.5),
-    ("--text", "--warning", 4.5),
-    ("--text", "--accent-soft", 4.5),
+    ("--ink", "--background", 4.5),
+    ("--ink", "--surface", 4.5),
     ("--muted", "--surface", 4.5),
-    ("--muted", "--raised", 4.5),
     ("--accent", "--surface", 4.5),
     ("--accent-contrast", "--accent", 4.5),
     ("--border", "--surface", 3.0),
     ("--border", "--background", 3.0),
+    ("--focus", "--surface", 3.0),
+    ("--dot-normal", "--surface", 3.0),
+    ("--dot-sensitive", "--surface", 3.0),
+    ("--dot-restricted", "--surface", 3.0),
 )
+# The graph's three marks are one scale of gray, so each step must be plain to
+# see beside the next: the darker in light, and the brighter in dark, is the
+# more sensitive.
+SENSITIVITY_STEPS = (
+    ("--dot-sensitive", "--dot-normal", 1.8),
+    ("--dot-restricted", "--dot-sensitive", 1.8),
+)
+# What this product calls each of the design system's own values.
+DESIGN_NAMES = {
+    "--background": "--page",
+    "--surface": "--page",
+    "--ink": "--ink",
+    "--muted": "--soft",
+    "--accent": "--ink",
+    "--accent-contrast": "--page",
+    "--border": "--ink",
+    "--divider": "--line",
+    "--focus": "--ink",
+    "--guard-edge": "--ink",
+}
+
 MEMORY_KINDS = ("fact", "event", "preference", "relation", "insight")
 CONTROL_TAG = re.compile(r"<(input|select|textarea)\b[^>]*>", re.IGNORECASE)
 LABEL_FOR = re.compile(r"<label[^>]*\bfor=\"([^\"]+)\"", re.IGNORECASE)
@@ -262,7 +288,7 @@ def template_paths() -> tuple[Path, ...]:
 
 
 def static_paths() -> tuple[Path, ...]:
-    return tuple(sorted(STATIC_ROOT.iterdir()))
+    return tuple(sorted(path for path in STATIC_ROOT.rglob("*") if path.is_file()))
 
 
 def relative_member(path: Path) -> str:
@@ -743,17 +769,70 @@ def test_owner_stylesheet_keeps_visible_focus_and_accessible_contrast() -> None:
         for foreground, background, minimum in CONTRAST_MATRIX:
             ratio = contrast_ratio(palette[foreground], palette[background])
             assert ratio >= minimum, (mode, foreground, background, round(ratio, 2))
-        for kind in MEMORY_KINDS:
-            ratio = contrast_ratio(
-                palette[f"--chip-{kind}-text"],
-                palette[f"--chip-{kind}-surface"],
+        for stronger, weaker, minimum in SENSITIVITY_STEPS:
+            page = palette["--surface"]
+            assert contrast_ratio(palette[stronger], page) > contrast_ratio(
+                palette[weaker], page
             )
-            assert ratio >= 4.5, (mode, kind, round(ratio, 2))
+            ratio = contrast_ratio(palette[stronger], palette[weaker])
+            assert ratio >= minimum, (mode, stronger, weaker, round(ratio, 2))
+
+
+def test_the_product_layer_is_the_design_system_without_a_hue() -> None:
+    """Catch a colour, or a drifted copy of the design system, entering the UI."""
+    design = (STATIC_ROOT / "design.css").read_text(encoding="utf-8")
+    light = re.search(r"\n:root\{(.*?)\n\}", design, re.DOTALL)
+    dark = re.search(
+        r"prefers-color-scheme:dark\)\{:root:not\(\[data-theme=light\]\)\{(.*?)\}",
+        design,
+    )
+    assert light is not None and dark is not None
+    values = {"light": declared_colors(light.group(1))}
+    values["dark"] = {**values["light"], **declared_colors(dark.group(1))}
+
+    for mode, palette in css_palettes().items():
+        for name, value in palette.items():
+            red, green, blue = (value[index : index + 2] for index in (1, 3, 5))
+            assert red == green == blue, (mode, name, value)
+        for name, source in DESIGN_NAMES.items():
+            assert palette[name] == values[mode][source], (mode, name)
+    # `--text` is a type size in the design system. A colour of the same name
+    # would silently void every rule that sets text from it.
+    app = (STATIC_ROOT / "app.css").read_text(encoding="utf-8")
+    assert not re.search(r"--text\s*:", app)
+    # Outside the two palettes a rule names a value and never writes a colour.
+    rules = re.sub(r"/\*.*?\*/", "", app, flags=re.DOTALL)
+    rules = re.sub(r"--[a-z-]+:\s*#[0-9a-f]{6};", "", rules)
+    assert not re.search(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgb|hsl|oklch|lab)a?\(", rules)
+    for value in re.findall(r"(?:color|background|fill|stroke):\s*([^;}]+)", rules):
+        assert re.fullmatch(
+            r"(?:var\(--[a-z-]+\)|none|inherit|currentColor|transparent|"
+            r"context-stroke)(?:\s+url\([a-z.-]+\).*)?(?:\s*!important)?",
+            value.strip(),
+        ), value
+
+
+def test_every_design_system_asset_is_local_and_served() -> None:
+    """Catch a font or an arrow the stylesheet names and the server lacks."""
+    from memory.ui.app import _STATIC_ASSETS
+
+    named: set[str] = set()
+    for name in ("design.css", "app.css"):
+        css = (STATIC_ROOT / name).read_text(encoding="utf-8")
+        named |= set(re.findall(r"url\([\"']?([^)\"']+)[\"']?\)", css))
+    assert any(name.endswith(".woff2") for name in named)
+    for name in named:
+        assert "/" not in name and ":" not in name, name
+        assert f"/static/{name}" in _STATIC_ASSETS, name
+    assert (STATIC_ROOT / "fonts" / "OFL.txt").is_file()
 
 
 def test_owner_ui_assets_request_no_external_host() -> None:
     """Catch a CDN, analytics, or remote font request entering the local UI."""
     for path in (*template_paths(), *static_paths()):
+        if path.suffix == ".woff2":
+            assert path.read_bytes().startswith(b"wOF2"), path
+            continue
         text = path.read_text(encoding="utf-8")
         assert EXTERNAL_URL.search(text) is None, path
         assert "integrity=" not in text
@@ -790,10 +869,12 @@ GUIDE_REQUIRED_COMMANDS = (
     "--task",
 )
 GUIDE_REQUIRED_TOPICS = (
-    "Pending Reviews",
-    "Inbox",
-    "Memory",
-    "Sources & Audit",
+    "**Reviews**",
+    "**Inbox**",
+    "**Memories**",
+    "**Graph**",
+    "**Sources**",
+    "**Status**",
     # The exact sentence the Inbox page renders; the guide quotes it as such.
     "ask a connected agent to process the Inbox",
     "staged-count badge",

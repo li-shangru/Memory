@@ -667,7 +667,7 @@ def _pending_reviews(
     """Read one bounded oldest-first page of draft reviews.
 
     The terminal listing has no cursor. ``has_more`` tells the owner to use
-    the paginated Pending Reviews UI to enumerate the remainder.
+    the paginated Reviews page to enumerate the remainder.
     """
     from memory.review_reads import owner_list_change_sets
     from memory.sources import MAX_PAGE_SIZE, _read_connection

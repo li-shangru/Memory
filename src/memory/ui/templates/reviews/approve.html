@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% from "_parts.html" import copy_button %}
+{% set nav = "reviews" %}
+{% from "_parts.html" import copy_button, level_marks, proposed_level %}
 {% block title %}Review approval · Memory{% endblock %}
 {% block content %}
 {% set revision = manifest.revision %}
@@ -10,8 +11,8 @@
    exact revision, and the revision identifier and digest shown here are the
    contract. Typography is all this section is allowed to change. #}
 <dl class="tech-rows approval-contract">
-  <div><dt>Revision</dt><dd class="wrap-anywhere"><span class="mono" data-approval-revision="{{ revision.revision_id }}">{{ revision.revision_id }}</span> {{ copy_button(revision.revision_id, "Revision") }}</dd></div>
-  <div><dt>Canonical digest</dt><dd class="wrap-anywhere"><span class="mono" data-approval-digest="{{ revision.digest }}">{{ revision.digest }}</span> {{ copy_button(revision.digest, "Canonical digest") }}</dd></div>
+  <div><dt>Version</dt><dd class="wrap-anywhere"><span class="mono" data-approval-revision="{{ revision.revision_id }}">{{ revision.revision_id }}</span> {{ copy_button(revision.revision_id, "Revision") }}</dd></div>
+  <div><dt>Fingerprint</dt><dd class="wrap-anywhere"><span class="mono" data-approval-digest="{{ revision.digest }}">{{ revision.digest }}</span> {{ copy_button(revision.digest, "Canonical digest") }}</dd></div>
   <div><dt>Revision lifecycle</dt><dd>{{ revision.lifecycle.replace("_", " ") }}</dd></div>
   <div><dt>Validation</dt><dd>{{ manifest.validation_state }}</dd></div>
   <div><dt>Adapter origin</dt><dd>{{ revision.adapter_origin.value }}</dd></div>
@@ -20,12 +21,12 @@
 </dl>
 <p data-approval-counts>Approving applies {{ active_count }} active {{ "item" if active_count == 1 else "items" }}, keeps {{ rejected_count }} rejected {{ "item" if rejected_count == 1 else "items" }} unapplied, and accepts {{ no_memory_count }} recorded no-memory {{ "decision" if no_memory_count == 1 else "decisions" }} across {{ revision.batch_source_count }} batch {{ "source" if revision.batch_source_count == 1 else "sources" }}.</p>
 <nav aria-label="Bounded review sections">
-  <ul>
-    <li><a href="{{ base }}">Compact roster</a></li>
-    <li><a href="{{ base }}/items">Item comparisons</a></li>
-    <li><a href="{{ base }}/sources">Source accounting</a></li>
-    <li><a href="{{ base }}/blockers">Validation blockers</a></li>
-    <li><a href="/reviews/{{ change_set_id }}/revisions">Immutable revision history</a></li>
+  <ul class="acts">
+    <li><a href="{{ base }}">Short list</a></li>
+    <li><a href="{{ base }}/items">Each memory</a></li>
+    <li><a href="{{ base }}/sources">Files</a></li>
+    <li><a href="{{ base }}/blockers">Blockers</a></li>
+    <li><a href="/reviews/{{ change_set_id }}/revisions">Every version</a></li>
   </ul>
 </nav>
 <section aria-labelledby="approval-canonical-review-heading">
@@ -40,8 +41,11 @@
   <h2 id="approval-item-roster-heading">Complete item roster</h2>
   <ol class="card-list">
   {% for item in manifest.item_roster %}
-    <li class="card" data-roster-item="{{ item.item_id }}" data-item-status="{{ item.status }}" data-change-kind="{{ item.change_kind }}">
-      <a class="mono wrap-anywhere" href="{{ review_item_href(base, item.item_id, none) }}">{{ item.item_id }}</a>
+    {% set level, replaced = item.sensitivity.value, item.replaced_sensitivity.value if item.replaced_sensitivity else none %}
+    <li class="card {{ level_marks(level, replaced) }}" data-roster-item="{{ item.item_id }}" data-item-status="{{ item.status }}" data-change-kind="{{ item.change_kind }}">
+      {{ proposed_level(level, replaced) }}
+      <p><a class="mono wrap-anywhere" href="{{ review_item_href(base, item.item_id, none) }}">{{ item.item_id }}</a></p>
+      <p>{{ item.statement_preview }}</p>
       <p class="card-meta"><span class="state-tag">{{ item.status }}</span><span>{{ item.change_kind.replace("_", " ") }}</span></p>
     </li>
   {% else %}
@@ -54,7 +58,8 @@
   <ol class="card-list">
   {% for source in manifest.source_roster %}
     <li class="card" data-roster-source="{{ source.source_id }}" data-coverage="{{ source.coverage }}">
-      <a class="mono wrap-anywhere" href="{{ base }}/sources">{{ source.source_id }}</a>
+      <p><a class="mono wrap-anywhere" href="{{ base }}/sources">{{ source.source_id }}</a></p>
+      {% if source.original_name %}<p class="wrap-anywhere">{{ source.original_name }}</p>{% endif %}
       <p class="card-meta"><span class="state-tag">{{ source.coverage }}</span></p>
     </li>
   {% else %}

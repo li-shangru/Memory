@@ -693,10 +693,13 @@ def test_historical_memory_shows_complete_lineage_evidence_and_application_navig
         in response.text
     )
     assert "Evidence mode" in response.text
-    assert "Character range" in response.text
+    assert re.search(r", characters \d+ to \d+", response.text)
     assert "Evidence blob digest" in response.text
     assert response.text.index(OLD_MEMORY_ID) < response.text.rindex(CURRENT_MEMORY_ID)
-    assert "Historical revision" in response.text
+    assert 'data-revision-state="historical"' in response.text
+    assert "Kept, and no longer current." in response.text
+    # Only what the owner approved, and still stands, is set on black.
+    assert '<section class="answered none"' in response.text
 
 
 def test_memory_pages_use_a_controlled_date_for_applicability_and_open_loops() -> None:
@@ -720,10 +723,15 @@ def test_memory_pages_use_a_controlled_date_for_applicability_and_open_loops() -
     assert listing.status_code == detail.status_code == historical.status_code == 200
     assert "Recorded information takes effect in 2035." in listing.text
     assert "No end date recorded" in listing.text
-    assert "Current revision" in detail.text
-    assert "Revision status and applicability are separate." in detail.text
-    assert "The recorded validity period ended 2033-12-31." in historical.text
-    technical = detail.text.partition("Technical details")[2]
+    assert 'data-revision-state="current"' in detail.text
+    assert "This is the current version." in detail.text
+    assert "A date here never changes, hides or expires a memory." in detail.text
+    assert '<section class="answered"' in detail.text
+    assert (
+        "The recorded validity period ended December\N{NO-BREAK SPACE}31, 2033."
+        in historical.text
+    )
+    technical = detail.text.partition("Record numbers")[2]
     assert "No end date recorded" in technical
     assert ">Current<" not in technical
 
@@ -741,9 +749,45 @@ def test_memory_pages_use_a_controlled_date_for_applicability_and_open_loops() -
     loop_detail = loop_ui.client.get(f"/memories/{CURRENT_MEMORY_ID}")
 
     assert loop_detail.status_code == 200
-    assert "Open loop. Revisit is due; its horizon is 2034-05." in loop_detail.text
-    assert "Revisit horizon 2034-05" in loop_detail.text
+    assert "Open loop. Time to look again: its date is May 2034." in loop_detail.text
+    technical = loop_detail.text.partition("Record numbers")[2]
+    assert "Revisit horizon" in technical
+    assert "2034-05" in technical
     assert "expired" not in loop_detail.text.lower()
+
+
+def test_what_is_not_normal_is_said_first_and_stands_between_heavy_lines() -> None:
+    """Catch a restricted memory that looks like every other row."""
+    for level in Sensitivity:
+        service = SyntheticInspectionService()
+        service.current_memory = replace(
+            service.current_memory,
+            revision=replace(
+                service.current_memory.revision, effective_sensitivity=level
+            ),
+        )
+        ui = _authenticated_ui(service, today=date(2034, 6, 15))
+        listing = ui.client.get("/memory").text
+        detail = ui.client.get(f"/memories/{CURRENT_MEMORY_ID}").text
+
+        link = listing.index(f'href="/memories/{CURRENT_MEMORY_ID}"')
+        row = listing[listing.rindex("<tr", 0, link) : link]
+        answer = detail.index('class="answered')
+        # Every level is in the words of the page, whatever it looks like.
+        assert "Effective sensitivity: " in row
+        assert f"{level.value} sensitivity." in detail.lower()
+        if level is Sensitivity.NORMAL:
+            assert 'class="marked"' not in row
+            assert 'class="level"' not in row
+            assert "data-sensitivity-warning" not in detail
+        else:
+            assert 'class="marked"' in row
+            assert f"</span>{level.value.capitalize()}</span>" in row
+            warning = detail.index("data-sensitivity-warning")
+            assert warning < answer
+            said = detail[warning:answer]
+            assert level.value.capitalize() in said
+            assert "This word is a label, not a lock." in said
 
 
 class PagedLineageService(SyntheticInspectionService):
@@ -1275,6 +1319,9 @@ def test_real_store_historical_memory_and_filter_paths_are_complete(
         real_inspection_store.current_memory_id,
     ]
     assert _marked_href(current.text, 'data-next-lineage href="') is None
+    # One version on the last page is not the only version.
+    assert "This is the only version." not in current.text
+    assert "Current." in current.text
 
     submitted = ui.post_form(
         "/memory/search",
@@ -1628,6 +1675,7 @@ def test_memory_index_renders_kind_facets_as_filter_shortcuts(
     assert listing.text.count("data-facet-kind") == 5
     assert 'value="insight"' in listing.text
     assert listing.text.count('action="/memory/search"') == 6
+    assert "by kind:" not in listing.text
 
     submitted = ui.post_form("/memory/search", [("query", ""), ("kind", "insight")])
     assert submitted.status_code == 303
@@ -1635,6 +1683,10 @@ def test_memory_index_renders_kind_facets_as_filter_shortcuts(
     assert filtered.status_code == 200
     assert "self-reported and not verified" in filtered.text
     assert "The owner reports daily runs." not in filtered.text
+    # The counts are of the whole Store, so beside a filtered list they say so.
+    counts = re.findall(r"s, (\d+)<span", listing.text)
+    assert len(counts) == 5
+    assert f"All {sum(map(int, counts))} by kind:" in filtered.text
 
 
 def test_memory_time_filter_renders_one_fixed_local_minute() -> None:

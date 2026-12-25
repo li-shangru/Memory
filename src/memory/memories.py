@@ -1401,12 +1401,20 @@ def owner_memory_detail(connection: Connection, memory_id: str) -> OwnerMemoryDe
     evidence = tuple(_locator_from_row(item) for item in evidence_rows)
     if not evidence or len(evidence) > MAX_EVIDENCE_PER_ITEM:
         raise InvalidArgumentError("memory evidence roster is invalid")
+    source_names = connection.execute(
+        "SELECT DISTINCT source.source_id, source.original_name "
+        "FROM memory_evidence AS evidence "
+        "JOIN sources AS source ON source.source_id = evidence.source_id "
+        "WHERE evidence.memory_revision_id = ? ORDER BY source.source_id",
+        (memory_id,),
+    ).fetchall()
     return OwnerMemoryDetail(
         summary=summary,
         change_set_id=str(provenance[0]),
         change_set_revision_id=str(provenance[1]),
         approval_id=str(provenance[2]),
         evidence=evidence,
+        source_names=tuple((str(name[0]), str(name[1])) for name in source_names),
     )
 
 

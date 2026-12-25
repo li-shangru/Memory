@@ -1,16 +1,48 @@
 {# Shared owner-UI presentation macros. Import, never extend: this file is a
    macro library, not a page, so it declares no heading and no block. #}
 
-{% macro sensitivity_dot(level, labelled=true) -%}
+{# Sensitivity is a word. The dot is drawn only in the graph's key, where a
+   mark in the picture has no room for one. #}
+{% macro sensitivity_dot(level, labelled=true, dot=false) -%}
 <span class="sensitivity">
-  <span class="sensitivity-dot" data-level="{{ level }}"></span>
+  {%- if dot %}<span class="sensitivity-dot" data-level="{{ level }}"></span>{% endif -%}
   {%- if labelled %}<span class="visually-hidden">Effective sensitivity: </span>{% endif -%}
   <span class="sensitivity-label">{{ level }}</span>
 </span>
 {%- endmacro %}
 
+{# Normal goes without saying. Anything else is the first thing its row says,
+   and the row stands between two heavy lines ("marked"). #}
+{% macro sensitivity_first(level) -%}
+{%- if level != "normal" %}<span class="level"><span class="visually-hidden">Effective sensitivity: </span>{{ level | capitalize }}</span>
+{%- else %}<span class="visually-hidden">Effective sensitivity: normal. </span>{% endif -%}
+{%- endmacro %}
+
+{# In a sentence of ordinary words it is one more of them. #}
+{% macro sensitivity_sentence(level) -%}
+{{ level | capitalize }} sensitivity.
+{%- endmacro %}
+
+{# One proposed item. What it is now matters as much as what it would become:
+   lowering a level is the change an owner must not miss. #}
+{% macro proposed_level(level, replaced=none, applied=false) -%}
+{%- if replaced and replaced != level %}<span class="level">{{ replaced | capitalize }} {{ "before" if applied else "now" }}, {{ level }} {{ "since you approved" if applied else "if you approve" }}</span>
+{%- elif level != "normal" %}<span class="level">{{ level | capitalize }}</span>{% endif -%}
+{%- endmacro %}
+{% macro level_marks(level, replaced=none) -%}
+{%- if level != "normal" or (replaced and replaced != "normal") %}marked{% endif -%}
+{%- endmacro %}
+
 {% macro kind_chip(kind) -%}
-<span class="kind-chip" data-kind="{{ kind }}">{{ kind }}</span>
+<span class="kind">{{ kind | capitalize }}</span>
+{%- endmacro %}
+
+{# When a memory holds, in one line. "No dates recorded" is said only when
+   there is none of any kind. #}
+{% macro applies(memory, validity) -%}
+{%- if memory.occurred_on %}{{ "On" if memory.occurred_on | length == 10 else "In" }} {{ memory.occurred_on | plain_dates }}{% if validity.status != "no_dates" %}. {% endif %}{% endif -%}
+{%- if validity.status == "no_dates" %}{% if not memory.occurred_on %}No dates recorded{% endif %}
+{%- else %}{% if memory.valid_from and validity.status not in ("future", "uncertain_start") %}From {{ memory.valid_from | plain_dates }}. {% endif %}{{ validity.summary | plain_dates }}{% endif -%}
 {%- endmacro %}
 
 {% macro short_id(value, href=none) -%}
@@ -39,9 +71,8 @@
 {%- endmacro %}
 
 {# One reviewable guard link, read as a sentence: the guard claim, then the
-   claim it governs. The two sensitivity dots meet either side of the arrow, so
-   a guard more sensitive than what it governs shows up as a colour step in one
-   glance and needs no separate warning. #}
+   claim it governs. Each side names its own sensitivity beside its claim, so a
+   guard more sensitive than what it governs reads as two different words. #}
 {% macro guard_link_row(link, compact=false, review_base="", audit_handle=none) -%}
 {% if compact %}
   {% set guard_preview = roster_statement_preview(link.guard_statement) %}
@@ -71,7 +102,7 @@
    ``{% call %}`` block may supply further rows that need template logic. #}
 {% macro tech_details(rows=()) -%}
 <details class="technical-details">
-  <summary>Technical details</summary>
+  <summary>Record numbers</summary>
   <dl class="tech-rows">
     {%- for row in rows %}
     {{ tech_row(row[0], row[1], row[2] if row | length > 2 else none) }}

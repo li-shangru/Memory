@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set nav = "graph" %}
 {% from "_parts.html" import sensitivity_dot, short_id %}
 {% block title %}Guard-link candidates · Memory{% endblock %}
 {% block content %}
@@ -26,7 +27,7 @@
   {% if panel.truncated_candidate_count %}
   <p class="notice" data-truncation-notice>{{ panel.truncated_candidate_count }} further qualifying {{ "pair was" if panel.truncated_candidate_count == 1 else "pairs were" }} left out. One change set carries at most {{ candidate_ceiling }} links, so this repair needs more than one pass: apply these, then reload.</p>
   {% endif %}
-  <p class="subdued">A pair qualifies on two necessary gates — guard vocabulary in the first claim's own wording, and an evidence source shared with the second. Sharing an original batch can strengthen a pair that already qualifies; it never qualifies one by itself. Rejecting a pair is not remembered: every candidate you decline reappears on the next run.</p>
+  <p class="subdued">A pair qualifies on two necessary gates: guard vocabulary in the first claim's own wording, and an evidence source shared with the second. Sharing an original batch can strengthen a pair that already qualifies; it never qualifies one by itself. Rejecting a pair is not remembered: every candidate you decline reappears on the next run.</p>
 </section>
 
 <section aria-labelledby="candidate-list-heading">

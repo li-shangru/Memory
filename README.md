@@ -16,7 +16,8 @@ against the same retained evidence across sessions.
 
 ![Memory's local review interface with fictional demonstration notes](docs/images/review.png)
 
-*An actual review card from the local UI, showing synthetic demonstration content.*
+*An actual review in the local UI, showing synthetic demonstration content. The
+look is Design 2.0.0.*
 
 ## Why Memory?
 
@@ -57,7 +58,7 @@ flowchart LR
 2. Ask your connected agent to process the Inbox. macOS asks you first, with
    the number of files and the first names, because taking them cannot be undone. The agent then proposes one
    review accounting for every source in that batch.
-3. Open **Pending Reviews** in `memory ui`. Inspect the proposals and evidence,
+3. Open **Reviews** in `memory ui`. Inspect the proposals and evidence,
    make changes, then approve the exact revision through macOS authentication.
 4. Ask questions normally. The agent retrieves approved memory and original
    sources. Later corrections append history rather than overwriting it.

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set nav = "reviews" %}
 {% from "_parts.html" import guard_link_row, tech_row %}
 {% block title %}Owner review edit · Memory{% endblock %}
 {% macro target_table(rows, attribute, value="") %}
@@ -22,8 +23,8 @@
 <h1>Owner review edit</h1>
 <p class="meta-row"><span class="revision-state">{{ intent.replace("_", " ") }}</span></p>
 <dl class="tech-rows">
-  {{ tech_row("Revision", revision.revision_id) }}
-  {{ tech_row("Canonical digest", revision.digest) }}
+  {{ tech_row("Version", revision.revision_id) }}
+  {{ tech_row("Fingerprint", revision.digest) }}
 </dl>
 {% if target_rows %}
 <section aria-labelledby="edit-target-heading">
@@ -182,8 +183,8 @@
 <p class="notice">The Store writer was busy. Your exact normalized edit is retained only in this process for ten minutes.</p>
 <dl class="tech-rows">
   <div><dt>Operation</dt><dd>{{ pending.operation.replace("_", " ") }}</dd></div>
-  <div><dt>Displayed revision</dt><dd class="wrap-anywhere mono">{{ pending.expected_revision_id }}</dd></div>
-  <div><dt>Displayed digest</dt><dd class="wrap-anywhere mono">{{ pending.expected_digest }}</dd></div>
+  <div><dt>Displayed version</dt><dd class="wrap-anywhere mono">{{ pending.expected_revision_id }}</dd></div>
+  <div><dt>Displayed fingerprint</dt><dd class="wrap-anywhere mono">{{ pending.expected_digest }}</dd></div>
 </dl>
 {{ target_table(pending.normalized_fields, "data-pending-proposed-change", pending.operation) }}
 <form action="{{ retry_action }}" method="post" data-authenticated-post aria-label="Retry the owner edit">
@@ -197,10 +198,10 @@
 <p class="notice">This edit applied nothing. The review moved to a newer immutable revision.</p>
 <dl class="tech-rows">
   <div><dt>Operation</dt><dd>{{ pending.operation.replace("_", " ") }}</dd></div>
-  <div><dt>Displayed revision</dt><dd class="wrap-anywhere mono">{{ pending.expected_revision_id }}</dd></div>
-  <div><dt>Displayed digest</dt><dd class="wrap-anywhere mono">{{ pending.expected_digest }}</dd></div>
-  <div><dt>Current revision</dt><dd class="wrap-anywhere mono">{{ conflict.current_revision_id }}</dd></div>
-  <div><dt>Current digest</dt><dd class="wrap-anywhere mono">{{ conflict.current_digest }}</dd></div>
+  <div><dt>Displayed version</dt><dd class="wrap-anywhere mono">{{ pending.expected_revision_id }}</dd></div>
+  <div><dt>Displayed fingerprint</dt><dd class="wrap-anywhere mono">{{ pending.expected_digest }}</dd></div>
+  <div><dt>Current version</dt><dd class="wrap-anywhere mono">{{ conflict.current_revision_id }}</dd></div>
+  <div><dt>Current fingerprint</dt><dd class="wrap-anywhere mono">{{ conflict.current_digest }}</dd></div>
 </dl>
 <section aria-labelledby="conflict-old-heading">
   <h2 id="conflict-old-heading">Target state in the displayed revision</h2>

@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% set nav = "graph" %}
 {% from "graph/_scene.html" import scene as graph_scene, legend as graph_legend %}
 {% block title %}Governance graph · Memory{% endblock %}
 {% block head_scripts %}<script src="/static/graph.js" defer></script>{% endblock %}
 {% block content %}
 <h1>Governance graph</h1>
-<p class="page-lede">Guards and the claims they govern. A link drawn in the restricted colour is a guard held above the claim it governs — a standing violation to repair, not a rendering fault.</p>
+<p class="page-lede">Guards and the claims they govern. A heavy link is a guard held above the claim it governs. That is a standing violation to repair, not a rendering fault.</p>
 <nav class="lens-switch" aria-label="Graph lens">
   <a href="/graph{% if filter_handle %}/filtered/{{ filter_handle }}{% endif %}">Provenance</a>
   <a href="/graph/governance{% if filter_handle %}/filtered/{{ filter_handle }}{% endif %}" aria-current="page">Governance</a>
@@ -47,7 +48,7 @@
 {% if active_filters %}
 <section aria-labelledby="graph-active-filters-heading">
   <h2 id="graph-active-filters-heading">Active filters</h2>
-  <p class="section-lede">A filter asks about memories. Sources and batches stay only where they still explain one, so a source that produced nothing is hidden here — not missing from the Store.</p>
+  <p class="section-lede">A filter asks about memories. Sources and batches stay only where they still explain one, so a source that produced nothing is hidden here. It is not missing from the Store.</p>
   <div class="active-filters">
   {% for active in active_filters %}
     <form method="post" action="/graph/{{ lens }}/filter" data-remove-filter data-authenticated-post>

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set nav = "sources" %}
 {% block title %}Store audit · Memory{% endblock %}
 {% block content %}
 {% set q = "?h=" ~ handle if handle else "" %}
@@ -18,7 +19,7 @@
     <button type="submit" data-audit-begin>{% if index or stale %}Restart Store audit{% else %}Begin Store audit{% endif %}</button>
   </form>
   <details>
-    <summary>Technical details</summary>
+    <summary>Record numbers</summary>
     <dl class="technical-details">
       <div><dt>Product</dt><dd>{{ status.store.product }}</dd></div>
       <div><dt>Schema version</dt><dd>{{ status.store.schema_version }}</dd></div>

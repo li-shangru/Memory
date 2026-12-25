@@ -1,18 +1,7 @@
 {% extends "base.html" %}
-{% from "_parts.html" import guard_link_row, kind_chip, sensitivity_dot, short_id, tech_row %}
+{% set nav = "reviews" %}
+{% from "_parts.html" import applies, guard_link_row, kind_chip, level_marks, proposed_level, sensitivity_sentence, short_id, tech_row %}
 {% block title %}Memory Review · Memory{% endblock %}
-{% macro memory_rows(memory) %}
-<p class="memory-statement">{{ memory.statement }}</p>
-{% set validity = memory_validity(memory.valid_from, memory.valid_to, memory.tags, today=today) %}
-<p class="validity-summary" data-validity-status="{{ validity.status }}">{{ validity.summary }}</p>
-<p class="card-meta">
-  {{ kind_chip(memory.kind.value) }}
-  {{ sensitivity_dot(memory.sensitivity.value, labelled=false) }}
-  {% if memory.occurred_on %}<span>Occurred {{ memory.occurred_on }}</span>{% endif %}
-  <span>{{ validity.start_label }}</span><span>{{ validity.end_label }}</span>
-  {% for tag in memory.tags %}<span class="tag-chip">{{ tag }}</span>{% endfor %}
-</p>
-{% endmacro %}
 {% macro compared_field(label, predecessor, proposal, css_class="") %}
 {% set change = "added" if predecessor is none else "unchanged" if predecessor == proposal else "changed" %}
 <div data-review-field="{{ label | lower | replace(' ', '-') }}" data-field-change="{{ change }}">
@@ -44,57 +33,105 @@
   </dd>
 </div>
 {% endmacro %}
-{% macro evidence_rows(locators, q) %}
-<ul class="card-list">
-{% for locator in locators %}
-  <li class="evidence-card" data-evidence-locator>
-    {% if locator.excerpt %}<blockquote class="evidence-quote">{{ locator.excerpt }}</blockquote>{% endif %}
-    <p><a href="/sources/{{ locator.source_id }}{{ q }}">Open complete retained source</a></p>
-    <p class="card-meta">
-      <span>Evidence mode: {{ locator.mode }}</span>
-      {% if locator.char_start is not none %}<span>Characters {{ locator.char_start }}–{{ locator.char_end }}</span>{% endif %}
-      <span class="mono">Blob digest {{ locator.blob_digest }}</span>
-    </p>
-  </li>
-{% else %}
-  <li class="card">No evidence locator is recorded.</li>
-{% endfor %}
-</ul>
-{% endmacro %}
-{% block content %}
 {% set revision = manifest.revision %}
 {% set q = "?h=" ~ audit_handle if audit_handle else "" %}
 {% set amp = "&h=" ~ audit_handle if audit_handle else "" %}
 {% set base = "/reviews/" ~ change_set_id ~ "/revisions/" ~ revision.revision_id %}
-<h1>Memory Review</h1>
-{% if audit_handle %}<p><a href="/audit{{ q }}">Back to the bound Store audit</a></p>{% endif %}
-<p class="meta-row">
-  <span class="revision-state">{{ revision.lifecycle.replace("_", " ") }}</span>
-  <span>Validation {{ manifest.validation_state if revision.lifecycle == "current_draft" else "not applicable" }}</span>
-  <span>Origin {{ revision.adapter_origin.value }}</span>
-  <span>Sealed {{ manifest.batch_sealed_at | memory_time }}</span>
-  <span>Batch {{ short_id(manifest.batch_id, ("/audit/batches/" ~ manifest.batch_id ~ q) if audit_handle else ("/inbox/batches/" ~ manifest.batch_id)) }}</span>
-</p>
-<p class="result-note">Accounted {{ revision.accounted_source_count }} of {{ revision.batch_source_count }} · Unaccounted {{ revision.unaccounted_source_count }} · Items {{ revision.item_count }} · Blockers {{ manifest.blocker_count }}</p>
-{% if manifest.validation_state == "blocked" and revision.lifecycle == "current_draft" %}<p class="notice">This revision cannot be approved until every blocker is resolved.</p>{% endif %}
-<nav aria-label="Review sections">
-  <ul>
-    <li><a href="{{ base }}{{ q }}">Compact roster</a></li>
-    <li><a href="{{ base }}/items{{ q }}">Item comparisons</a></li>
-    <li><a href="{{ base }}/sources{{ q }}">Source accounting</a></li>
-    <li><a href="{{ base }}/blockers{{ q }}">Validation blockers</a></li>
-    <li><a href="/reviews/{{ change_set_id }}/revisions{{ q }}">Immutable revision history</a></li>
+{% set active_items = manifest.item_roster | selectattr("status", "equalto", "active") | list %}
+{% set rejected_items = manifest.item_roster | rejectattr("status", "equalto", "active") | list %}
+{% set new_items = active_items | selectattr("change_kind", "equalto", "new_memory") | list %}
+{% set used = manifest.source_roster | selectattr("coverage", "equalto", "used") | list %}
+{% set unused = manifest.source_roster | selectattr("coverage", "equalto", "no_memory") | list %}
+{% set open_sources = manifest.source_roster | selectattr("coverage", "equalto", "unaccounted") | list %}
+{% set is_draft = revision.lifecycle == "current_draft" %}
+{% set applied = revision.lifecycle == "applied" %}
+{# Only the current draft can change, and an audit only reads. #}
+{% set can_edit = is_draft and not audit_handle %}
+{% set blocked = is_draft and manifest.validation_state == "blocked" %}
+{% set names = namespace(by_id={}) %}
+{% for source in manifest.source_roster if source.original_name %}{% set names.by_id = dict(names.by_id, **{source.source_id: source.original_name}) %}{% endfor %}
+{% macro source_name(source_id) -%}
+{%- if names.by_id.get(source_id) %}<span class="wrap-anywhere">{{ names.by_id[source_id] }}</span>{% else %}{{ short_id(source_id) }}{% endif -%}
+{%- endmacro %}
+{% macro count_of(number, one, many) -%}{{ number }} {{ one if number == 1 else many }}{%- endmacro %}
+{# The first quote stands beside the proposal it supports. The rest follow in
+   the same words: what was said, and where. #}
+{% macro said_in(locator, verb="Was said in") -%}
+<span class="note" data-evidence-locator>{{ verb }} <a class="alone" href="/sources/{{ locator.source_id }}{{ q }}">{{ source_name(locator.source_id) }}</a>
+{%- if locator.char_start is not none %}, characters {{ locator.char_start }} to {{ locator.char_end }}{% elif locator.source_level %}, all of it{% endif %}</span>
+{%- endmacro %}
+{% macro quote(locator) -%}
+{%- if locator.excerpt %}<span class="exact">“{{ locator.excerpt }}”</span>{% else %}<span>The whole source, with nothing quoted from it.</span>{% endif -%}
+{%- endmacro %}
+{% macro field_line(memory) -%}
+{%- set validity = memory_validity(memory.valid_from, memory.valid_to, memory.tags, today=today) -%}
+<span data-validity-status="{{ validity.status }}">{{ applies(memory, validity) }}.</span>
+{%- if memory.tags %} Tags: {% for tag in memory.tags %}<span class="wrap-anywhere">{{ tag }}</span>{% if not loop.last %}, {% endif %}{% endfor %}.{% else %} No tags.{% endif -%}
+{%- endmacro %}
+{% block band %}
+{% if audit_handle %}<p class="page back"><a class="alone" href="/audit{{ q }}">Back to the bound Store audit</a></p>{% endif %}
+{# No answer, no black: a review stands on black only once it is approved. #}
+<section class="answered{% if revision.lifecycle != "applied" %} none{% endif %}{% if blocked %} say{% endif %}" aria-label="What this review {% if revision.lifecycle == "applied" %}did{% else %}would do{% endif %}">
+  <div class="page">
+    <div class="ask"><h1 class="title">Review of {{ manifest.batch_sealed_at | memory_day }}</h1></div>
+    <ul class="from files">
+    {% for source in manifest.source_roster[:6] %}<li>{{ source_name(source.source_id) }}</li>{% endfor %}
+    {% if manifest.source_roster | length > 6 %}<li><a class="alone" href="{{ base }}/sources{{ q }}">and {{ manifest.source_roster | length - 6 }} more</a></li>{% endif %}
+    </ul>
+    {% if not blocked %}<p class="big{% if revision.lifecycle == "applied" %} far{% endif %}">{{ count_of(active_items | length, "memory", "memories") if active_items else "No memory" }}</p>{% endif %}
+    <div class="then{% if revision.lifecycle == "applied" %} far{% endif %}">
+    {% if revision.lifecycle == "applied" %}
+      <p class="note">Approved by you, and kept.{% if rejected_items %} {{ count_of(rejected_items | length, "proposal was", "proposals were") }} rejected.{% endif %}</p>
+    {% elif revision.lifecycle == "superseded" %}
+      <p>An earlier version of this review. It can’t be approved any more. <a href="/reviews/{{ change_set_id }}{{ q }}">Open the current one</a></p>
+    {% elif blocked %}
+      <p>It cannot be approved yet.{% if open_sources %} {{ "No decision is recorded for " ~ (open_sources | length) ~ (" file: " if open_sources | length == 1 else " files, such as ") }}{{ source_name(open_sources[0].source_id) }}.{% endif %}</p>
+      {% if not audit_handle %}<p class="acts"><a class="get" href="{{ base }}/blockers">Show what blocks it</a></p>{% endif %}
+    {% else %}
+      <p>{# The origin names who made this version, not who first proposed it. #}{{ {"mcp": "Proposed by an AI", "owner_ui": "Last changed by you, and drawn", "cli": "Written on the command line", "system": "Written by Memory"}.get(revision.adapter_origin.value, "Drawn") }} from {{ "this file" if manifest.source_roster | length == 1 else "these " ~ (manifest.source_roster | length) ~ " files" }}.
+      {%- if active_items %} {% if new_items | length == active_items | length %}{{ "It is" if active_items | length == 1 else "All are" }} new.{% elif not new_items %}{{ "It replaces a memory" if active_items | length == 1 else "Each replaces a memory" }} you approved.{% else %}{{ new_items | length }} {{ "is" if new_items | length == 1 else "are" }} new, and {{ active_items | length - new_items | length }} {{ "replaces a memory" if active_items | length - new_items | length == 1 else "replace memories" }} you approved.{% endif %}{% endif %}
+      {%- if rejected_items %} {{ count_of(rejected_items | length, "proposal is", "proposals are") }} rejected and won’t be kept.{% endif %} No memory changes until you approve.</p>
+      {% if not audit_handle %}
+      <form class="acts" method="post" action="/reviews/{{ change_set_id }}/approve" data-authenticated-post data-approval-entry>
+        <input type="hidden" name="revision_id" value="{{ revision.revision_id }}">
+        <input type="hidden" name="digest" value="{{ revision.digest }}">
+        <button type="submit">Approve {{ count_of(active_items | length, "memory", "memories") if active_items else "this review" }}</button>
+      </form>
+      <p class="note under">The next page lists everything again. Then your Mac asks for Touch ID or your password.</p>
+      {% endif %}
+    {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block content %}
+<nav class="rowed" aria-label="Review sections">
+  <h2>Show</h2>
+  <ul class="acts">
+    <li><a href="{{ base }}/items{{ q }}"{% if section == "items" %} aria-current="page"{% endif %}>Each memory</a></li>
+    <li><a href="{{ base }}{{ q }}"{% if section == "roster" %} aria-current="page"{% endif %}>Short list</a></li>
+    <li><a href="{{ base }}/sources{{ q }}"{% if section == "sources" %} aria-current="page"{% endif %}>Files</a></li>
+    <li><a href="{{ base }}/blockers{{ q }}"{% if section == "blockers" %} aria-current="page"{% endif %}>Blockers</a></li>
+    <li><a href="/reviews/{{ change_set_id }}/revisions{{ q }}"{% if section == "revisions" %} aria-current="page"{% endif %}>Every version</a></li>
   </ul>
 </nav>
 {# The exact revision this page speaks for. Kept beside every section, not
    behind a disclosure: an owner reading any part of a review is reading one
    named immutable revision, and the digest is what an approval later binds. #}
-<dl class="tech-rows">
-  {{ tech_row("Revision", revision.revision_id) }}
-  {{ tech_row("Predecessor revision", revision.predecessor_revision_id or "None", copy=false) }}
-  {{ tech_row("Canonical digest", revision.digest) }}
-  {{ tech_row("Batch", manifest.batch_id, ("/audit/batches/" ~ manifest.batch_id ~ q) if audit_handle else ("/inbox/batches/" ~ manifest.batch_id)) }}
-</dl>
+<section aria-labelledby="exact-heading">
+  <h2 id="exact-heading">{% if revision.lifecycle == "applied" %}What you approved{% elif blocked %}What you would approve{% elif is_draft %}What you approve{% else %}This version{% endif %}</h2>
+  {% if is_draft or revision.lifecycle == "applied" %}<p>This version{% if not revision.predecessor_revision_id %}, which is the first,{% endif %} and no other.</p>{% endif %}
+  <dl class="tech-rows">
+    {{ tech_row("Version", revision.revision_id) }}
+    {{ tech_row("Fingerprint", revision.digest) }}
+    {% if revision.predecessor_revision_id %}{{ tech_row("Version before it", revision.predecessor_revision_id, copy=false) }}{% endif %}
+    {{ tech_row("Batch", manifest.batch_id, ("/audit/batches/" ~ manifest.batch_id ~ q) if audit_handle else ("/inbox/batches/" ~ manifest.batch_id)) }}
+  </dl>
+</section>
+<section aria-labelledby="files-heading">
+  <h2 id="files-heading">Files</h2>
+  <p>Accounted {{ revision.accounted_source_count }} of {{ revision.batch_source_count }}: {{ used | length }} used{% if unused %}, and {{ unused | length }} with nothing to keep{% endif %}. {% if revision.unaccounted_source_count %}Unaccounted {{ revision.unaccounted_source_count }}. {% endif %}{% if is_draft %}{% if manifest.blocker_count == 1 %}One thing blocks{% elif manifest.blocker_count %}{{ manifest.blocker_count }} things block{% else %}Nothing blocks{% endif %} the approval.{% endif %} <a href="{{ base }}/sources{{ q }}">Show what came from each</a></p>
+</section>
 
 {% if section == "roster" %}
 {% if manifest.guard_links %}
@@ -104,7 +141,7 @@
   <ul class="card-list">
   {% for link in manifest.guard_links %}{{ guard_link_row(link, compact=true, review_base=base, audit_handle=audit_handle) }}{% endfor %}
   </ul>
-  {% if not audit_handle %}<p><a href="{{ base }}/edits/remove_guard_link">Edit guard links</a></p>{% endif %}
+  {% if can_edit %}<p><a href="{{ base }}/edits/remove_guard_link">Edit guard links</a></p>{% endif %}
 </section>
 {% endif %}
 {% if manifest.revoked_guard_links %}
@@ -114,49 +151,48 @@
   <ul class="card-list" data-revoked-guard-links>
   {% for link in manifest.revoked_guard_links %}{{ guard_link_row(link, compact=true, review_base=base, audit_handle=audit_handle) }}{% endfor %}
   </ul>
-  {% if not audit_handle %}<p><a href="{{ base }}/edits/revoke_guard_link">Revoke another guard link</a></p>{% endif %}
+  {% if can_edit %}<p><a href="{{ base }}/edits/revoke_guard_link">Revoke another guard link</a></p>{% endif %}
 </section>
 {% endif %}
 <section aria-labelledby="item-roster-heading">
-  <h2 id="item-roster-heading">Complete item roster</h2>
+  <h2 id="item-roster-heading">All {{ manifest.item_roster | length }} proposed</h2>
   <ol class="card-list">
   {% for item in manifest.item_roster %}
-    <li class="card" data-roster-item="{{ item.item_id }}" data-item-status="{{ item.status }}" data-change-kind="{{ item.change_kind }}">
-      <a href="{{ review_item_href(base, item.item_id, audit_handle) }}">Item {{ short_id(item.item_id) }}</a>
-      <p class="card-meta"><span class="state-tag">{{ item.status }}</span><span>{{ item.change_kind.replace("_", " ") }}</span></p>
-      <p class="roster-statement-preview">{{ item.statement_preview }}{% if item.statement_elided %}<span class="visually-hidden"> Preview ends here; open the comparison for the complete statement.</span>{% endif %}</p>
+    {% set level, replaced = item.sensitivity.value, item.replaced_sensitivity.value if item.replaced_sensitivity else none %}
+    <li class="{{ level_marks(level, replaced) }}" data-roster-item="{{ item.item_id }}" data-item-status="{{ item.status }}" data-change-kind="{{ item.change_kind }}">
+      {{ proposed_level(level, replaced, applied) }}
+      <a class="roster-statement-preview" href="{{ review_item_href(base, item.item_id, audit_handle) }}">{{ item.statement_preview }}</a>{% if item.statement_elided %}<span class="visually-hidden"> Preview ends here; open the comparison for the complete statement.</span>{% endif %}
+      <p class="note">{{ "New" if item.change_kind == "new_memory" else "Replaced a memory you approved" if applied else "Replaces a memory you approved" }}{% if item.status != "active" %}. Rejected{% endif %}</p>
     </li>
   {% else %}
-    <li class="card">This revision proposes no item.</li>
+    <li>This revision proposes no item.</li>
   {% endfor %}
   </ol>
 </section>
 <section aria-labelledby="source-roster-heading">
-  <h2 id="source-roster-heading">Complete source roster</h2>
+  <h2 id="source-roster-heading">All {{ manifest.source_roster | length }} files</h2>
   <ol class="card-list">
   {% for source in manifest.source_roster %}
-    <li class="card" data-roster-source="{{ source.source_id }}" data-coverage="{{ source.coverage }}">
-      <a href="/sources/{{ source.source_id }}{{ q }}">Source {{ short_id(source.source_id) }}</a>
-      <p class="card-meta"><span class="state-tag">{{ source.coverage }}</span></p>
+    <li data-roster-source="{{ source.source_id }}" data-coverage="{{ source.coverage }}">
+      <a href="/sources/{{ source.source_id }}{{ q }}">{{ source_name(source.source_id) }}</a>
+      <p class="note">{{ {"used": "Used", "no_memory": "Holds nothing to keep", "unaccounted": "Nothing decided yet"}[source.coverage] }}</p>
     </li>
   {% else %}
-    <li class="card">This batch retained no source.</li>
+    <li>This batch retained no source.</li>
   {% endfor %}
   </ol>
 </section>
-{% if not audit_handle and manifest.item_roster %}
-{% set active_items = manifest.item_roster | selectattr("status", "equalto", "active") | list %}
-{% set rejected_items = manifest.item_roster | rejectattr("status", "equalto", "active") | list %}
+{% if can_edit and manifest.item_roster %}
 <section aria-labelledby="bulk-item-heading">
   <h2 id="bulk-item-heading">Reject or restore several items at once</h2>
-  <p class="section-lede">One submission creates one immutable revision holding every item you selected — not one revision each. Up to {{ bulk_limit }} items at a time. Nothing changes until you submit, and either operation takes the other one back.</p>
+  <p class="section-lede">One submission creates one immutable revision holding every item you selected, not one revision each. Up to {{ bulk_limit }} items at a time. Nothing changes until you submit, and either operation takes the other one back.</p>
   {% if active_items %}
   <form action="{{ base }}/edits/reject_item" method="post" data-authenticated-post data-review-edit data-bulk-edit="reject_item" aria-label="Reject several items">
     <input type="hidden" name="expected_digest" value="{{ revision.digest }}">
     <fieldset>
       <legend>Active items to reject</legend>
       {% for item in active_items %}
-      <label class="bulk-item"><input type="checkbox" name="item_id" value="{{ item.item_id }}" data-exact-reference="{{ item.item_id | tojson | forceescape }}"> {{ short_id(item.item_id) }} · {{ item.change_kind.replace("_", " ") }}</label>
+      <label class="bulk-item"><input type="checkbox" name="item_id" value="{{ item.item_id }}" data-exact-reference="{{ item.item_id | tojson | forceescape }}"> <span>{% if item.sensitivity.value != "normal" %}{{ item.sensitivity.value | capitalize }}. {% endif %}{{ item.statement_preview }}</span></label>
       {% endfor %}
     </fieldset>
     <button type="submit">Reject the selected items</button>
@@ -168,7 +204,7 @@
     <fieldset>
       <legend>Rejected items to restore</legend>
       {% for item in rejected_items %}
-      <label class="bulk-item"><input type="checkbox" name="item_id" value="{{ item.item_id }}" data-exact-reference="{{ item.item_id | tojson | forceescape }}"> {{ short_id(item.item_id) }} · {{ item.change_kind.replace("_", " ") }}</label>
+      <label class="bulk-item"><input type="checkbox" name="item_id" value="{{ item.item_id }}" data-exact-reference="{{ item.item_id | tojson | forceescape }}"> <span>{% if item.sensitivity.value != "normal" %}{{ item.sensitivity.value | capitalize }}. {% endif %}{{ item.statement_preview }}</span></label>
       {% endfor %}
     </fieldset>
     <button type="submit">Restore the selected items</button>
@@ -176,136 +212,135 @@
   {% endif %}
 </section>
 {% endif %}
-{% if not audit_handle %}<section aria-labelledby="review-actions-heading">
-  <h2 id="review-actions-heading">Bounded owner edit operations</h2>
-  <ul>
+{% if can_edit %}<section aria-labelledby="review-actions-heading">
+  <h2 id="review-actions-heading">Change something</h2>
+  <ul class="acts">
   {% for available in intents %}
-    <li><a href="{{ base }}/edits/{{ available }}">{{ available.replace("_", " ") }}</a></li>
+    <li><a href="{{ base }}/edits/{{ available }}">{{ available.replace("_", " ") | capitalize }}</a></li>
   {% endfor %}
   </ul>
-  <p class="subdued">Leaving this page approves, rejects, and applies nothing.</p>
+  <p class="note">Leaving this page approves, rejects, and applies nothing.</p>
 </section>
-{% if manifest.validation_state == "valid" and revision.lifecycle == "current_draft" %}
-<section aria-labelledby="approval-entry-heading">
-  <h2 id="approval-entry-heading">Approve</h2>
-  <form method="post" action="/reviews/{{ change_set_id }}/approve" data-authenticated-post data-approval-entry>
-    <input type="hidden" name="revision_id" value="{{ revision.revision_id }}">
-    <input type="hidden" name="digest" value="{{ revision.digest }}">
-    <button type="submit">Review approval for this exact revision</button>
-  </form>
-  <p class="subdued">The next page shows the complete roster again and requires the macOS owner-presence check.</p>
-</section>
-{% endif %}{% endif %}
+{% endif %}
 
 {% elif section == "items" %}
-<section aria-labelledby="item-comparison-heading">
-  <h2 id="item-comparison-heading">Item comparisons</h2>
-  <ol class="card-list">
+<section class="wide" aria-labelledby="item-comparison-heading">
+  <h2 class="visually-hidden" id="item-comparison-heading">Each proposed memory</h2>
+  <ol class="each">
   {% for item in items.items %}
-    <li class="card" data-review-item="{{ item.item_id }}" data-item-status="{{ item.status }}" data-change-kind="{{ item.change_kind }}">
-      <h3>Item {{ short_id(item.item_id) }} <span class="state-tag">{{ item.status }}</span> <span class="state-tag">{{ item.change_kind.replace("_", " ") }}</span></h3>
-      {% if item.predecessor %}
-      <section class="review-changes" aria-label="Changes from predecessor">
-        <h4>Changes from predecessor</h4>
-        {% if item.predecessor.revision.statement != item.proposal.statement %}
-        <p class="statement-diff" data-statement-change="changed"><span class="visually-hidden">Statement wording changes: </span>
-        {% for part in compare_statements(item.predecessor.revision.statement, item.proposal.statement) %}
-          {% if part.kind == "removed" %}<del><span class="visually-hidden">Removed wording: </span>{{ part.text }}</del>{% elif part.kind == "added" %}<ins><span class="visually-hidden">Added wording: </span>{{ part.text }}</ins>{% else %}<span>{{ part.text }}</span>{% endif %}
-        {% endfor %}
+    {% set level = item.proposal.sensitivity.value %}
+    {% set quoted = item.proposal_evidence | selectattr("excerpt") | list %}
+    {% set said = quoted[0] if quoted else item.proposal_evidence[0] if item.proposal_evidence else none %}
+    {% set before = item.predecessor.revision if item.predecessor else none %}
+    {% set names.by_id = dict(names.by_id, **dict(item.predecessor_source_names)) %}
+    {% set replaced = before.effective_sensitivity.value if before else none %}
+    <li class="{{ level_marks(level, replaced) }}" data-review-item="{{ item.item_id }}" data-item-status="{{ item.status }}" data-change-kind="{{ item.change_kind }}">
+      <h3 class="visually-hidden">Memory {{ item.ordinal + 1 }} of {{ manifest.item_roster | length }}</h3>
+      {{ proposed_level(level, replaced, applied) }}
+      <div class="pair said" data-proposal>
+        <p class="a">{% if said %}{{ said_in(said) }}{{ quote(said) }}{% else %}<span class="note">Was said</span><span>No evidence locator is recorded.</span>{% endif %}</p>
+        <span class="sign" aria-hidden="true">→</span>
+        <p class="b open">
+          <span class="note">{% if item.status != "active" %}Rejected, {{ "won’t be" if is_draft else "not" }} kept{% elif before %}{{ "Replaced" if applied else "Would replace" if is_draft else "Would have replaced" }} what you approved on {{ before.recorded_at | memory_day }}{% else %}{{ "Kept" if applied else "Would be kept" if is_draft else "Was proposed" }}{% endif %}</span>
+          {% if before and before.statement != item.proposal.statement -%}
+          <span class="statement-diff exact" data-statement-change="changed"><span class="visually-hidden">Statement wording changes: </span>
+          {%- for part in compare_statements(before.statement, item.proposal.statement) -%}
+            {%- if part.kind == "removed" %}<del><span class="visually-hidden">Removed wording: </span>{{ part.text }}</del>{% elif part.kind == "added" %}<ins><span class="visually-hidden">Added wording: </span>{{ part.text }}</ins>{% else %}<span>{{ part.text }}</span>{% endif -%}
+          {%- endfor -%}</span>
+          {%- else -%}
+          <span class="exact"{% if before %} data-statement-change="unchanged"{% endif %}>{{ item.proposal.statement }}</span>
+          {%- endif %}
         </p>
-        {% else %}<p data-statement-change="unchanged">Statement wording is unchanged.</p>{% endif %}
-        <dl class="comparison-fields">
-          {{ compared_field("Occurred on", item.predecessor.revision.occurred_on or "Not recorded", item.proposal.occurred_on or "Not recorded") }}
-          {{ compared_field("Valid from", item.predecessor.revision.valid_from or "Not recorded", item.proposal.valid_from or "Not recorded") }}
-          {{ compared_field("Valid to or revisit horizon", item.predecessor.revision.valid_to or "Not recorded", item.proposal.valid_to or "Not recorded") }}
-          {{ compared_tags(item.predecessor.revision.tags, item.proposal.tags) }}
-          {{ compared_field("Stored sensitivity", item.predecessor.revision.stored_sensitivity.value, item.proposal.sensitivity.value) }}
-        </dl>
-      </section>
-      {% endif %}
-      {% if guard_changes[item.item_id] %}
-      {% set item_guard_changes = guard_changes[item.item_id] %}
-      <section class="review-guard-changes" aria-label="Guard relationship changes">
-        <h4>Guard relationship changes</h4>
-        <ul class="card-list">
-        {% for change in item_guard_changes[:max_guard_changes_per_item] %}
-          <li data-guard-change="{{ change.action }}">
-          {% if change.action == "revoked" %}<del>Revoke this relationship</del>
-          {% elif change.action == "proposed" %}<ins>Propose this relationship</ins>
-          {% elif change.action == "rejected_proposal" %}Rejected relationship proposal
-          {% else %}Rejected relationship revocation{% endif %}:
-          this item {% if change.direction == "guards" %}guards{% else %}is governed by{% endif %}
-          “{{ change.other_statement }}”{% if change.other_elided %}<span class="visually-hidden">; statement preview ends here</span>{% endif %}
-          </li>
+      </div>
+      <div class="meta">
+        <p class="note">{{ kind_chip(item.proposal.kind.value) }}. {{ field_line(item.proposal) }} {{ sensitivity_sentence(level) }}</p>
+        {% for locator in item.proposal_evidence if locator is not sameas said %}
+        <p class="also">{{ said_in(locator, "Also said in") }}{{ quote(locator) }}</p>
         {% endfor %}
-        </ul>
-        {% if item_guard_changes | length > max_guard_changes_per_item %}
-        <p class="subdued">Showing {{ max_guard_changes_per_item }} of {{ item_guard_changes | length }} relevant relationship changes. The <a href="{{ base }}{{ q }}">compact roster</a> retains the complete guard-link roster for this revision.</p>
+        {% if before %}
+        <section class="review-changes" aria-label="Changes from predecessor">
+          {% if before.statement == item.proposal.statement %}<p>The wording is unchanged.</p>{% endif %}
+          <dl class="comparison-fields">
+            {{ compared_field("Kind", before.kind.value, item.proposal.kind.value) }}
+            {{ compared_field("Occurred on", before.occurred_on or "Not recorded", item.proposal.occurred_on or "Not recorded") }}
+            {{ compared_field("Valid from", before.valid_from or "Not recorded", item.proposal.valid_from or "Not recorded") }}
+            {{ compared_field("Valid to or revisit horizon", before.valid_to or "Not recorded", item.proposal.valid_to or "Not recorded") }}
+            {{ compared_tags(before.tags, item.proposal.tags) }}
+            {{ compared_field("Stored sensitivity", before.stored_sensitivity.value, item.proposal.sensitivity.value) }}
+          </dl>
+        </section>
+        {# The marked wording above shows what changed. Both statements also
+           stand complete, so neither has to be read out of the other. #}
+        {% if before.statement != item.proposal.statement %}<p class="also"><span class="note">What {% if item.status != "active" or not (is_draft or applied) %}was proposed{% elif applied %}you kept{% else %}you would keep{% endif %}, in full</span><span class="exact">{{ item.proposal.statement }}</span></p>{% endif %}
+        <section data-predecessor aria-label="What it {{ "replaced" if applied else "would replace" if is_draft else "would have replaced" }}">
+          <p class="note">What it {{ "replaced" if applied else "would replace" if is_draft else "would have replaced" }}, as you approved it. <a href="/memories/{{ before.memory_id }}{{ q }}">Open it</a></p>
+          <p class="exact">{{ before.statement }}</p>
+          <p class="note">{{ kind_chip(before.kind.value) }}. {{ sensitivity_sentence(before.effective_sensitivity.value) }}{% if before.effective_sensitivity != before.stored_sensitivity %} It was stored as {{ before.stored_sensitivity.value }}, and a source it rests on is held higher.{% endif %}</p>
+          {% for locator in item.predecessor_evidence %}
+          <p class="also">{{ said_in(locator) }}{{ quote(locator) }}</p>
+          {% endfor %}
+          {% if not applied and item.predecessor.current_head_id != item.proposal.expected_head_id %}<p>That memory has changed since this was written. <a href="/memories/{{ item.predecessor.current_head_id }}{{ q }}">Open the current version</a></p>{% endif %}
+        </section>
         {% endif %}
-      </section>
-      {% endif %}
-      <div class="review-comparison">
-      <div data-proposal>
-        <h4>Proposal</h4>
-        {{ memory_rows(item.proposal) }}
-        <dl class="tech-rows">
-          <div><dt>Target lineage</dt><dd class="wrap-anywhere mono">{{ item.proposal.target_lineage_id or "New lineage" }}</dd></div>
-          <div data-expected-head="{{ item.proposal.expected_head_id or '' }}"><dt>Target predecessor</dt><dd class="wrap-anywhere mono">{{ item.proposal.expected_head_id or "None" }}</dd></div>
-          {% if item.predecessor %}<div data-predecessor-current-head="{{ item.predecessor.current_head_id }}"><dt>Current predecessor head</dt><dd class="wrap-anywhere"><a class="mono" href="/memories/{{ item.predecessor.current_head_id }}{{ q }}">{{ item.predecessor.current_head_id }}</a>{% if item.predecessor.current_head_id != item.proposal.expected_head_id %} · the expected head is no longer current{% endif %}</dd></div>{% endif %}
-        </dl>
-        {{ evidence_rows(item.proposal_evidence, q) }}
-      </div>
-      <div data-predecessor>
-        <h4>Predecessor</h4>
-        {% if item.predecessor %}
-        <p class="memory-statement">{{ item.predecessor.revision.statement }}</p>
-        {% set predecessor_validity = memory_validity(item.predecessor.revision.valid_from, item.predecessor.revision.valid_to, item.predecessor.revision.tags, today=today) %}
-        <p class="validity-summary" data-validity-status="{{ predecessor_validity.status }}">{{ predecessor_validity.summary }}</p>
-        <p class="card-meta">
-          {{ kind_chip(item.predecessor.revision.kind.value) }}
-          {{ sensitivity_dot(item.predecessor.revision.effective_sensitivity.value) }}
-          {% if item.predecessor.revision.occurred_on %}<span>Occurred {{ item.predecessor.revision.occurred_on }}</span>{% endif %}
-          <span>{{ predecessor_validity.start_label }}</span><span>{{ predecessor_validity.end_label }}</span>
-          {% for tag in item.predecessor.revision.tags %}<span class="tag-chip">{{ tag }}</span>{% endfor %}
-          <span>Stored sensitivity {{ item.predecessor.revision.stored_sensitivity.value }}</span>
-        </p>
-        <p><a class="wrap-anywhere" href="/memories/{{ item.predecessor.revision.memory_id }}{{ q }}">Open predecessor revision {{ item.predecessor.revision.memory_id }}</a></p>
-        {{ evidence_rows(item.predecessor_evidence, q) }}
-        {% else %}
-        <p>New memory: this proposal has no predecessor revision.</p>
+        {% if guard_changes[item.item_id] %}
+        {% set item_guard_changes = guard_changes[item.item_id] %}
+        <section class="review-guard-changes" aria-label="Guard relationship changes">
+          <ul class="card-list">
+          {% for change in item_guard_changes[:max_guard_changes_per_item] %}
+            <li data-guard-change="{{ change.action }}">
+            {% if change.action == "revoked" %}<del>Revoke this relationship</del>
+            {% elif change.action == "proposed" %}<ins>Propose this relationship</ins>
+            {% elif change.action == "rejected_proposal" %}Rejected relationship proposal
+            {% else %}Rejected relationship revocation{% endif %}:
+            this item {% if change.direction == "guards" %}guards{% else %}is governed by{% endif %}
+            “{{ change.other_statement }}”{% if change.other_elided %}<span class="visually-hidden">; statement preview ends here</span>{% endif %}
+            </li>
+          {% endfor %}
+          </ul>
+          {% if item_guard_changes | length > max_guard_changes_per_item %}
+          <p class="note">Showing {{ max_guard_changes_per_item }} of {{ item_guard_changes | length }} relevant relationship changes. The <a href="{{ base }}{{ q }}">short list</a> retains the complete guard-link roster for this revision.</p>
+          {% endif %}
+        </section>
         {% endif %}
+        {% if can_edit %}<p class="acts">
+          <a class="alone" href="{{ review_item_edit_href(base, 'replace_item', item.item_id) }}">Edit<span class="visually-hidden"> memory {{ item.ordinal + 1 }}</span></a>
+          {% if item.status == "active" %}<a class="alone" href="{{ review_item_edit_href(base, 'reject_item', item.item_id) }}">Reject<span class="visually-hidden"> memory {{ item.ordinal + 1 }}</span></a>
+          {% else %}<a class="alone" href="{{ review_item_edit_href(base, 'restore_item', item.item_id) }}">Restore<span class="visually-hidden"> memory {{ item.ordinal + 1 }}</span></a>{% endif %}
+        </p>{% endif %}
+        <details class="technical-details">
+          <summary>Record numbers</summary>
+          <dl class="tech-rows">
+            {{ tech_row("Item", item.item_id, copy=false) }}
+            <div><dt>Target lineage</dt><dd class="wrap-anywhere mono">{{ item.proposal.target_lineage_id or "New lineage" }}</dd></div>
+            <div data-expected-head="{{ item.proposal.expected_head_id or '' }}"><dt>Target predecessor</dt><dd class="wrap-anywhere mono">{{ item.proposal.expected_head_id or "None" }}</dd></div>
+            {% if item.predecessor %}<div data-predecessor-current-head="{{ item.predecessor.current_head_id }}"><dt>Current predecessor head</dt><dd class="wrap-anywhere"><a class="mono" href="/memories/{{ item.predecessor.current_head_id }}{{ q }}">{{ item.predecessor.current_head_id }}</a></dd></div>{% endif %}
+            {% for locator in item.proposal_evidence %}{{ tech_row("Evidence, " ~ locator.mode, locator.blob_digest, copy=false) }}{% endfor %}
+            {% for locator in item.predecessor_evidence %}{{ tech_row("Predecessor evidence, " ~ locator.mode, locator.blob_digest, copy=false) }}{% endfor %}
+          </dl>
+        </details>
       </div>
-      </div>
-      {% if not audit_handle %}<p>
-        <a href="{{ review_item_edit_href(base, 'replace_item', item.item_id) }}">Edit this item</a>
-        {% if item.status == "active" %}· <a href="{{ review_item_edit_href(base, 'reject_item', item.item_id) }}">Reject this item</a>
-        {% else %}· <a href="{{ review_item_edit_href(base, 'restore_item', item.item_id) }}">Restore this item</a>{% endif %}
-      </p>{% endif %}
     </li>
   {% else %}
-    <li class="card">This revision proposes no item.</li>
+    <li>This revision proposes no item.</li>
   {% endfor %}
   </ol>
-  {% if items.next_cursor %}<a data-next-items href="{{ base }}/items?cursor={{ items.next_cursor }}&amp;limit={{ limit }}{{ amp }}">Next item comparisons</a>{% endif %}
+  {% if items.next_cursor %}<p class="next"><a class="alone" data-next-items href="{{ base }}/items?cursor={{ items.next_cursor }}&amp;limit={{ limit }}{{ amp }}">Next memories</a></p>{% endif %}
 </section>
 
 {% elif section == "sources" %}
 <section aria-labelledby="source-accounting-heading">
-  <h2 id="source-accounting-heading">Source accounting</h2>
+  <h2 id="source-accounting-heading">What came from each file</h2>
   <ol class="card-list">
   {% for decision in sources.items %}
-    <li class="card" data-source-decision="{{ decision.source_id }}" data-coverage="{{ decision.coverage }}">
-      <a href="/sources/{{ decision.source_id }}{{ q }}">Source {{ short_id(decision.source_id) }}</a>
-      <p class="card-meta">
-        <span class="state-tag">{{ decision.coverage }}</span>
-        <span class="mono">Blob digest {{ decision.blob_digest }}</span>
-      </p>
-      {% if decision.reason %}<p class="wrap-anywhere">Reason: {{ decision.reason }}</p>{% endif %}
-      {% if not audit_handle %}{% if decision.coverage == "unaccounted" %}<p><a href="{{ base }}/edits/set_source_no_memory?source_id={{ decision.source_id }}">Record no-memory decision</a> · <a href="{{ base }}/edits/add_item">Add an item with evidence</a></p>
+    <li data-source-decision="{{ decision.source_id }}" data-coverage="{{ decision.coverage }}">
+      <a href="/sources/{{ decision.source_id }}{{ q }}">{{ source_name(decision.source_id) }}</a>
+      <p>{{ {"used": "Used", "no_memory": "Holds nothing to keep", "unaccounted": "Nothing decided yet"}[decision.coverage] }}.{% if decision.reason %} <span class="wrap-anywhere">Reason: {{ decision.reason }}</span>{% endif %}</p>
+      <p class="note mono">Blob digest {{ decision.blob_digest }}</p>
+      {% if can_edit %}{% if decision.coverage == "unaccounted" %}<p><a href="{{ base }}/edits/set_source_no_memory?source_id={{ decision.source_id }}">Record that it holds nothing to keep</a> · <a href="{{ base }}/edits/add_item">Add an item with evidence</a></p>
       {% elif decision.coverage == "no_memory" %}<p><a href="{{ base }}/edits/clear_source_no_memory?source_id={{ decision.source_id }}">Clear this decision</a></p>{% endif %}{% endif %}
     </li>
   {% else %}
-    <li class="card">This batch retained no source.</li>
+    <li>This batch retained no source.</li>
   {% endfor %}
   </ol>
   {% if sources.next_cursor %}<a data-next-sources href="{{ base }}/sources?cursor={{ sources.next_cursor }}{{ amp }}">Next source decisions</a>{% endif %}
@@ -313,11 +348,11 @@
 
 {% elif section == "revisions" %}
 <section aria-labelledby="revision-history-heading">
-  <h2 id="revision-history-heading">Immutable revision history</h2>
+  <h2 id="revision-history-heading">Every version</h2>
   <ol class="card-list">
   {% for entry in revisions.items %}
     <li class="card" data-revision-row data-audit-revision="{{ entry.revision_id }}" data-adapter-origin="{{ entry.adapter_origin.value }}" data-revision-lifecycle="{{ entry.lifecycle }}">
-      <a href="/reviews/{{ change_set_id }}/revisions/{{ entry.revision_id }}{{ q }}">Revision {{ short_id(entry.revision_id) }}</a>
+      <a href="/reviews/{{ change_set_id }}/revisions/{{ entry.revision_id }}{{ q }}">Version {{ short_id(entry.revision_id) }}</a>
       <p class="card-meta">
         <span class="state-tag">{{ entry.lifecycle.replace("_", " ") }}</span>
         <span>origin {{ entry.adapter_origin.value }}</span>
@@ -326,12 +361,12 @@
         <span>accounted {{ entry.accounted_source_count }} of {{ entry.batch_source_count }}</span>
       </p>
       <p class="card-meta">
-        <span class="mono">predecessor {{ entry.predecessor_revision_id or "None" }}</span>
-        <span class="mono">digest {{ entry.digest }}</span>
+        <span class="mono">version before it {{ entry.predecessor_revision_id or "none" }}</span>
+        <span class="mono">fingerprint {{ entry.digest }}</span>
       </p>
     </li>
   {% else %}
-    <li class="card">This change set has no immutable revision.</li>
+    <li>This change set has no immutable revision.</li>
   {% endfor %}
   </ol>
   {% if revisions.next_cursor %}<a data-next-revisions href="/reviews/{{ change_set_id }}/revisions?cursor={{ revisions.next_cursor }}{{ amp }}">Next revisions</a>{% endif %}
@@ -339,12 +374,23 @@
 
 {% else %}
 <section aria-labelledby="blocker-heading">
-  <h2 id="blocker-heading">Validation blockers</h2>
+  <h2 id="blocker-heading">What blocks the approval</h2>
+  {% if not is_draft %}<p>This version isn’t waiting for an approval, so nothing here blocks one.</p>
+  {% else %}
   <ol class="card-list">
   {% for blocker in blockers.items %}
     <li class="card" data-blocker-row data-blocker-code="{{ blocker.code }}">
-      <p><strong>{{ blocker.code.replace("_", " ") }}</strong></p>
+      <p>{{ {
+        "unaccounted_source": "Nothing is decided for this file. Keep something from it, or record that it holds nothing to keep.",
+        "ambiguous_evidence": "The quoted words are in the file more than once, so the place isn’t certain. Edit the memory and quote more of the text around it.",
+        "stale_expected_head": "The memory it would replace has changed since this was written. Edit it against the current version.",
+        "duplicate_lineage_target": "Two proposals would replace the same memory. Reject one of them.",
+        "invalid_review": "A source, a quote or a decision in this review no longer matches what the Store holds. Edit or reject the memory it names, or ask your AI to write the review again.",
+      }[blocker.code] }}{% if blocker.source_id and names.by_id.get(blocker.source_id) %} <a href="/sources/{{ blocker.source_id }}{{ q }}">Open {{ source_name(blocker.source_id) }}</a>{% endif %}</p>
+      {% if can_edit and blocker.code == "unaccounted_source" %}<p class="acts"><a class="alone" href="{{ base }}/edits/set_source_no_memory?source_id={{ blocker.source_id }}">Record that it holds nothing to keep</a><a class="alone" href="{{ base }}/edits/add_item">Add a memory from it</a></p>
+      {% elif can_edit and blocker.item_id %}<p class="acts"><a class="alone" href="{{ review_item_edit_href(base, 'replace_item', blocker.item_id) }}">Edit the memory</a><a class="alone" href="{{ review_item_edit_href(base, 'reject_item', blocker.item_id) }}">Reject it</a></p>{% endif %}
       <p class="card-meta">
+        <span>{{ blocker.code.replace("_", " ") | capitalize }}</span>
         {% if blocker.item_id %}<span class="mono">Item {{ blocker.item_id }}</span>{% endif %}
         {% if blocker.source_id %}<span class="mono">Source {{ blocker.source_id }}</span>{% endif %}
         {% if blocker.expected_head_id %}<span class="mono">Expected head {{ blocker.expected_head_id }}</span>{% endif %}
@@ -352,9 +398,10 @@
       </p>
     </li>
   {% else %}
-    <li class="card">This revision has no validation blocker.</li>
+    <li>Nothing blocks the approval.</li>
   {% endfor %}
   </ol>
+  {% endif %}
   {% if blockers.next_cursor %}<a data-next-blockers href="{{ base }}/blockers?cursor={{ blockers.next_cursor }}{{ amp }}">Next validation blockers</a>{% endif %}
 </section>
 {% endif %}

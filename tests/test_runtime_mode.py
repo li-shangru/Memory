@@ -142,7 +142,7 @@ def test_dot_segment_default_home_approval_handoff_remains_path_free(
     )
 
     assert "--home" not in str(handoff["command"])
-    assert handoff["review_path"] == "Run `memory ui`, then open Pending Reviews."
+    assert handoff["review_path"] == "Run `memory ui`, then open Reviews."
     assert not synthetic_parent.exists()
     assert not synthetic_owner.exists()
     assert synthetic_keychain == {}

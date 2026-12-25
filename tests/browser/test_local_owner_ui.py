@@ -156,7 +156,7 @@ def rgb(token: str) -> str:
 
 
 DARK_BACKGROUND = rgb(css_palette("dark")["--background"])
-DARK_TEXT = rgb(css_palette("dark")["--text"])
+DARK_TEXT = rgb(css_palette("dark")["--ink"])
 LIGHT_SURFACE = rgb(css_palette("light")["--surface"])
 
 
@@ -1167,14 +1167,16 @@ def test_journey_05_complete_source_and_historical_memory_inspection(
     expect(page.locator("pre.source-content")).to_contain_text(CHINESE_SOURCE.strip())
 
     page.goto(f"{live.origin}/memories/{world.historical_memory_id}")
-    expect(page.get_by_text("Historical revision")).to_be_visible()
+    expect(page.locator('[data-revision-state="historical"]')).to_be_visible()
+    expect(page.get_by_text("This is an earlier version.")).to_be_visible()
     expect(page.locator(".memory-statement")).to_contain_text("red notebook")
     expect(
         page.locator(f'[data-lineage-id="{world.current_memory_id}"]')
     ).to_be_visible()
     page.click(f'[data-lineage-id="{world.current_memory_id}"] a')
     page.wait_for_url(re.compile(rf"/memories/{re.escape(world.current_memory_id)}$"))
-    expect(page.get_by_text("Current revision", exact=True)).to_be_visible()
+    expect(page.locator('[data-revision-state="current"]')).to_be_visible()
+    expect(page.get_by_text("This is the current version.")).to_be_visible()
 
 
 def test_journey_05b_review_preview_direct_navigation_and_applicability(
@@ -1196,15 +1198,18 @@ def test_journey_05b_review_preview_direct_navigation_and_applicability(
             rf"{re.escape(world.wrong_item_id)}$"
         )
     )
-    expect(page.locator(f'[data-review-item="{world.wrong_item_id}"]')).to_be_visible()
-    expect(page.get_by_text("Open complete retained source")).to_be_visible()
+    item = page.locator(f'[data-review-item="{world.wrong_item_id}"]')
+    expect(item).to_be_visible()
+    expect(item.get_by_role("link", name="syn-ui-browser-plan.txt")).to_be_visible()
 
     page.goto(f"{live.origin}/memories/{world.current_memory_id}")
-    expect(page.get_by_text("Current revision", exact=True)).to_be_visible()
-    expect(page.get_by_role("heading", name="Applicability")).to_be_visible()
-    expect(page.get_by_text("No end date recorded", exact=True).first).to_be_visible()
+    expect(page.locator('[data-revision-state="current"]')).to_be_visible()
+    # Restricted is said before anything else on the page.
+    expect(page.locator("main > :first-child")).to_contain_text("Restricted")
+    expect(page.get_by_role("heading", name="Applies")).to_be_visible()
+    expect(page.locator(".validity-summary")).to_contain_text("No end date recorded")
     expect(
-        page.get_by_text("Revision status and applicability are separate.")
+        page.get_by_text("A date here never changes, hides or expires a memory.")
     ).to_be_visible()
 
 
@@ -2057,7 +2062,10 @@ def test_journey_18_guard_links_are_readable_removable_and_re_addable(
     expect(links.first).to_contain_text(GUARD_HEDGE_STATEMENT)
     expect(links.first).to_contain_text(GUARD_CLAIM_STATEMENT)
     expect(links.first).to_have_attribute("data-link-status", "active")
-    assert links.first.locator(".sensitivity-dot").count() == 2
+    levels = links.first.locator(".sensitivity-label")
+    expect(levels).to_have_count(2)
+    expect(levels.first).to_be_visible()
+    expect(levels.last).to_be_visible()
 
     page.goto(edit_url(live, guard.change_set_id, "remove_guard_link"))
     expect(page.locator("[data-guard-link]")).to_have_count(1)
@@ -2358,6 +2366,7 @@ def test_journey_27_memory_detail_carries_its_neighbourhood(
     """Prove the detail page shows what surrounds a memory, not just its record."""
     authenticate(page, live)
     page.goto(f"{live.origin}/memories/{world.current_memory_id}")
+    page.click(".graph-neighbourhood summary")
     page.wait_for_selector(".graph-neighbourhood svg.graph-scene")
 
     scene = page.locator(".graph-neighbourhood svg.graph-scene")
@@ -2785,7 +2794,7 @@ def test_large_memory_relationships_open_in_full_from_preview_pages(
     page.wait_for_url(f"**/memories/{related[-1]}")
     expect(page.locator(".memory-statement")).to_have_text(complete_statement)
     expect(
-        page.get_by_role("link", name="Open complete retained source")
+        page.get_by_role("link", name="Open synthetic-large-relations.txt")
     ).to_be_visible()
 
 

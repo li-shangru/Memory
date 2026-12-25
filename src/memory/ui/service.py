@@ -387,6 +387,7 @@ def _review_item_comparison(
     proposal = _item_fields_from_row(row)
     predecessor: OwnerMemorySummary | None = None
     predecessor_evidence: tuple[EvidenceLocator, ...] = ()
+    predecessor_source_names: tuple[tuple[str, str], ...] = ()
     if proposal.target_lineage_id is not None:
         if proposal.expected_head_id is None:
             raise InvalidArgumentError("stored correction target is invalid")
@@ -396,9 +397,9 @@ def _review_item_comparison(
         ).fetchone()
         if predecessor_row is not None:
             predecessor = _memory_summary_from_row(predecessor_row)
-            predecessor_evidence = _memory_detail(
-                connection, proposal.expected_head_id
-            ).evidence
+            predecessor_detail = _memory_detail(connection, proposal.expected_head_id)
+            predecessor_evidence = predecessor_detail.evidence
+            predecessor_source_names = predecessor_detail.source_names
     return OwnerReviewItemComparison(
         ordinal=int(row[2]),
         item_id=item_id,
@@ -410,6 +411,7 @@ def _review_item_comparison(
         predecessor=predecessor,
         proposal_evidence=_item_evidence(connection, auth.revision_id, item_id),
         predecessor_evidence=predecessor_evidence,
+        predecessor_source_names=predecessor_source_names,
     )
 
 
@@ -784,6 +786,24 @@ def _review_guard_links(
     return tuple(resolved)
 
 
+def _effective_levels(
+    connection: Connection, memory_ids: tuple[str, ...]
+) -> dict[str, Sensitivity]:
+    """Return the effective sensitivity of each named memory revision."""
+    levels: dict[str, Sensitivity] = {}
+    for start in range(0, len(memory_ids), 100):
+        chunk = memory_ids[start : start + 100]
+        rows = connection.execute(
+            OWNER_MEMORY_SELECT
+            + f" WHERE revision.revision_id IN ({', '.join('?' for _ in chunk)})",
+            chunk,
+        ).fetchall()
+        for row in rows:
+            revision = _memory_summary_from_row(row).revision
+            levels[revision.memory_id] = revision.effective_sensitivity
+    return levels
+
+
 def _review_manifest(
     connection: Connection,
     change_set_id: str,
@@ -791,10 +811,14 @@ def _review_manifest(
 ) -> OwnerReviewManifest:
     auth = _revision_auth(connection, change_set_id, revision_id)
     item_rows = connection.execute(
-        "SELECT ordinal, item_id, status, target_lineage_id, statement "
+        "SELECT ordinal, item_id, status, target_lineage_id, statement, "
+        "sensitivity, expected_head_id "
         "FROM change_items WHERE revision_id = ? ORDER BY ordinal",
         (auth.revision_id,),
     ).fetchall()
+    replaced_levels = _effective_levels(
+        connection, tuple(str(row[6]) for row in item_rows if row[6] is not None)
+    )
     roster_items: list[OwnerReviewRosterItem] = []
     for row in item_rows:
         status = str(row[2])
@@ -811,6 +835,10 @@ def _review_manifest(
                 target_lineage_id=target,
                 statement_preview=statement_preview,
                 statement_elided=statement_elided,
+                sensitivity=Sensitivity(str(row[5])),
+                replaced_sensitivity=(
+                    None if row[6] is None else replaced_levels.get(str(row[6]))
+                ),
             )
         )
     decisions = _review_source_decisions(connection, auth)
@@ -827,6 +855,7 @@ def _review_manifest(
                 source_id=item.source_id,
                 blob_digest=item.blob_digest,
                 coverage=item.coverage,
+                original_name=item.original_name,
             )
             for item in decisions
         ),

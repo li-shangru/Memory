@@ -1,11 +1,11 @@
 {% extends "base.html" %}
+{% set nav = "status" %}
 {% from "_parts.html" import tech_details %}
 {% block title %}Store status · Memory{% endblock %}
 {% block content %}
-<section aria-labelledby="status-heading">
-  <p class="eyebrow">Local owner surface</p>
-  <h1 id="status-heading">Store status</h1>
-  <p class="page-lede">Every number the header abbreviates, presented in full.</p>
+<h1>Store status</h1>
+<section aria-labelledby="counts-heading">
+  <h2 id="counts-heading">In this Store</h2>
   <dl class="status-grid">
     <div><dt>Runtime mode</dt><dd>{{ status.runtime_mode.value }}</dd></div>
     <div><dt>Availability</dt><dd>{{ status.availability.replace("_", " ") }}</dd></div>

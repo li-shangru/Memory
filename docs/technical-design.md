@@ -1306,7 +1306,7 @@ fields, evidence, expected heads, ordinals, and every active/rejected guard
 link.
 
 The owner UI projects two bounded views over that same immutable revision. Its
-compact roster collapses whitespace and clips each proposed statement to 160
+compact roster (**Short list**) collapses whitespace and clips each proposed statement to 160
 Unicode characters, marks clipping explicitly for assistive text, and gives
 every row a direct route to the exact item comparison rather than requiring a
 pagination walk. The comparison retains both complete statements and all
@@ -1409,7 +1409,7 @@ survives being pasted or executed, and it names the console entry point
 rather than an interpreter path. `--home` appears only when the runtime root
 differs from the default home; the common install therefore puts no
 filesystem path on this wire. `review_path` carries a short instruction --
-run `memory ui`, then open Pending Reviews -- rather than a URL or a path.
+run `memory ui`, then open Reviews -- rather than a URL or a path.
 The owner UI binds an ephemeral port and trades a one-shot launch link for a
 session, so the MCP process has no stable origin to name and an emitted path
 was something the owner could not click. When the Store is not on the default
@@ -2104,8 +2104,8 @@ the agent-facing complete retrieval contract remain unchanged.
    Handles expire and are bounded per session.
 6. Every response carries `Cache-Control: no-store`,
    `Referrer-Policy: no-referrer`, a restrictive CSP,
-   `X-Content-Type-Options: nosniff`, and `frame-ancestors 'none'`. All assets
-   are bundled; no remote scripts, styles, fonts, images, frames, forms,
+   `X-Content-Type-Options: nosniff`, and `frame-ancestors 'none'`. All assets,
+   fonts included, are bundled and served from the same origin; no remote scripts, styles, fonts, images, frames, forms,
    telemetry, or service workers.
 7. Stored filenames, source text, memory text, tags, evidence, media types,
    and error details are untrusted display data: escaped by default, with only
@@ -2145,7 +2145,7 @@ independently launchable.
 
 ### 10.4 In-app audit
 
-Sources & Audit binds one full-coverage snapshot and reconciles source,
+The Store audit, opened from Sources, binds one full-coverage snapshot and reconciles source,
 memory, review, approval, and application counts, with navigation from any
 source to its batch, review, approval, application, and resulting memories.
 Audit is in-app navigation only. There is no record export from the
@@ -2153,6 +2153,26 @@ browser: no ZIP, JSONL, Markdown, database, or bulk-record download. The
 owner-authenticated local CLI export is specified in section 4.5. There is
 no raw database access, SQL entry point, database path, or Keychain access
 from the browser.
+
+### 10.4.1 Appearance
+
+The look is Design 2.0.0. `static/design.css` is that version's stylesheet,
+copied whole except where every page being local calls for it: fonts sit beside
+it, the arrow of a select is a file, and text waits for its typeface.
+`static/app.css` holds what these pages need beyond it. A newer version of the
+design system replaces the first file and never edits it. Tests keep
+the colours of the two files in step and keep any hue out of the second.
+
+State is therefore a word, a weight, or a line. In the memory list, in every
+part of a review that names an item, at its approval, and on the memory's own
+page, a sensitivity other than normal comes before the statement, and the row
+stands between two heavy lines. A correction that would change the level says
+both, the present one first. The
+black half of a page is reserved for what the owner approved and still stands:
+a current memory or an applied review. The graph alone shows sensitivity as a
+shade, because a mark there has no room for a word; its key and each mark's
+accessible name carry the word. A page's title never quotes a memory, because
+the browser keeps titles in its history.
 
 ### 10.5 Graph lenses
 

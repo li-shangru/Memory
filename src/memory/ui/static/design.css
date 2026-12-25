@@ -1,0 +1,499 @@
+/* Design 2.0.0, copied whole. Don't edit it here: a change belongs in the design
+   system, and this product's own rules are in app.css. Three things differ from
+   the original, because every page is served from this Mac under a strict policy:
+   files sit beside the stylesheet, the arrow of a list is a file and not inline
+   data, and text waits for its typeface because no response is ever cached. */
+@font-face{font-family:"House Display";font-weight:400;font-display:block;src:url(HouseSerif-Display-Regular.woff2) format("woff2")}
+@font-face{font-family:"House Display";font-weight:600;font-display:block;src:url(HouseSerif-Display-Semibold.woff2) format("woff2")}
+@font-face{font-family:"House Text";font-weight:400;font-display:block;src:url(HouseSerif-Text-Regular.woff2) format("woff2")}
+@font-face{font-family:"House Text";font-weight:600;font-display:block;src:url(HouseSerif-Text-Semibold.woff2) format("woff2")}
+@font-face{font-family:"House Display";font-weight:400;font-display:block;src:url(HouseSerif-Display-Regular-ext.woff2) format("woff2");unicode-range:U+1A0-1A1,U+1AF-1B0,U+31B,U+323,U+327,U+32E,U+331,U+1E00-1EFF,U+20A1-20A8,U+20AA-20AB,U+20AD-20B8,U+20BC,U+20BF,U+2150-2152}
+@font-face{font-family:"House Display";font-weight:600;font-display:block;src:url(HouseSerif-Display-Semibold-ext.woff2) format("woff2");unicode-range:U+1A0-1A1,U+1AF-1B0,U+31B,U+323,U+327,U+32E,U+331,U+1E00-1EFF,U+20A1-20A8,U+20AA-20AB,U+20AD-20B8,U+20BC,U+20BF,U+2150-2152}
+@font-face{font-family:"House Text";font-weight:400;font-display:block;src:url(HouseSerif-Text-Regular-ext.woff2) format("woff2");unicode-range:U+1A0-1A1,U+1AF-1B0,U+31B,U+323,U+327,U+32E,U+331,U+1E00-1EFF,U+20A1-20A8,U+20AA-20AB,U+20AD-20B8,U+20BC,U+20BF,U+2150-2152}
+@font-face{font-family:"House Text";font-weight:600;font-display:block;src:url(HouseSerif-Text-Semibold-ext.woff2) format("woff2");unicode-range:U+1A0-1A1,U+1AF-1B0,U+31B,U+323,U+327,U+32E,U+331,U+1E00-1EFF,U+20A1-20A8,U+20AA-20AB,U+20AD-20B8,U+20BC,U+20BF,U+2150-2152}
+@font-face{font-family:"House Display";font-weight:400;font-display:block;src:url(HouseSerif-Display-Regular-greek.woff2) format("woff2");unicode-range:U+370-3FF}
+@font-face{font-family:"House Display";font-weight:600;font-display:block;src:url(HouseSerif-Display-Semibold-greek.woff2) format("woff2");unicode-range:U+370-3FF}
+@font-face{font-family:"House Text";font-weight:400;font-display:block;src:url(HouseSerif-Text-Regular-greek.woff2) format("woff2");unicode-range:U+370-3FF}
+@font-face{font-family:"House Text";font-weight:600;font-display:block;src:url(HouseSerif-Text-Semibold-greek.woff2) format("woff2");unicode-range:U+370-3FF}
+@font-face{font-family:"House Display Swap";src:local("Charter"),local("Charter Roman");size-adjust:92.5%}
+:root{
+  color-scheme:light dark;
+  --page:#ffffff; --ink:#111111; --soft:#595959; --line:#d6d6d6; --wrong:#b3261e;
+  --far:#111111; --far-ink:#ffffff; --far-soft:#b8b8b8; --hand:#a56e13; --hand-far:#f9ba52; --pen:3px;
+  --display-face:"House Display","House Display Swap",Charter,"Noto Serif",Cambria,serif;
+  --text-face:"House Text",Charter,"Noto Serif",Cambria,serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --m:72px; --slot:104px; --left:calc((100% + 144px)*5/12 - 124px); --edge:max(41.6667%,calc(50% - 120px));
+  --small:1rem; --small-l:1.5; --text:1.3125rem; --text-l:1.5238;
+  --title:min(2.25rem,calc(1rem + 1.4cqi)); --title-l:1.2778; --display:max(var(--text),min(3.5rem,calc(5.2cqi - 17px))); --display-l:1.1429;
+  --large:min(5.625rem,calc(min(100cqi,1440px)*.07 - 10px)); --large-l:1.02;
+  --way:90deg;
+  --s1:8px; --s2:16px; --s3:24px; --s4:40px; --s5:64px; --s6:104px; --s7:168px;
+}
+@media (width < 1024px){:root{
+  --m:40px; --slot:72px; --left:calc((100% + 80px)/2 - 76px); --edge:50%;
+  --small:.9375rem; --small-l:1.4667; --text:1.1875rem; --text-l:1.5263;
+  --title:1.75rem; --title-l:1.2857; --display:max(var(--text),min(2.5rem,4.6cqi));
+  --s6:80px; --s7:128px;
+}}
+@media (width < 700px){:root{
+  --pen:2px;
+  --m:24px; --slot:40px; --left:calc((100% + 48px)*7/12 - 44px); --edge:58.3333%;
+  --large:11cqi; --title:1.5rem; --display:max(var(--text),min(1.875rem,calc(6.9cqi - 5.2px))); --s5:48px; --s6:72px; --s7:104px;
+}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--page:#000000;--ink:#f1f1f1;--soft:#b8b8b8;--line:#454545;--wrong:#ffb4ab;--far:#ffffff;--far-ink:#111111;--far-soft:#595959;--hand:#f9ba52;--hand-far:#a56e13}}
+:root[data-theme=dark]{color-scheme:dark;--page:#000000;--ink:#f1f1f1;--soft:#b8b8b8;--line:#454545;--wrong:#ffb4ab;--far:#ffffff;--far-ink:#111111;--far-soft:#595959;--hand:#f9ba52;--hand-far:#a56e13}
+:root[data-theme=light]{color-scheme:light}
+
+[dir=rtl]{--way:270deg}
+/* Scripts the house face does not hold. lang on the element picks the system face. */
+[lang|=ja]{--local:"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP"}
+[lang|=zh]{--local:"Songti SC","Noto Serif CJK SC",SimSun}
+[lang|=zh-Hant]{--local:"Songti TC","Noto Serif CJK TC",PMingLiU}
+[lang|=ko]{--local:"AppleMyungjo","Noto Serif CJK KR",Batang}
+[lang|=ar]{--local:"Geeza Pro","Noto Naskh Arabic","Times New Roman"}
+[lang|=ja],[lang|=zh],[lang|=ko],[lang|=ar]{--text-face:"House Text",Charter,var(--local),serif;--display-face:"House Display",Charter,var(--local),serif;font-family:var(--text-face)}
+body:lang(ja),body:lang(zh),body:lang(ko),body:lang(ar){font-synthesis:weight}
+span[lang],bdi[lang]{line-height:0}
+
+/* Base */
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* Sizes follow the page's own width (cqi), not the screen's (vw): on a folded phone Safari keeps a strip of the screen for itself.
+   The colour stands on html, because a body that is measured no longer lends its own to the rest of the screen. */
+html{background:var(--page)}
+body{container-type:inline-size}
+body{margin:0;background:var(--page);color:var(--ink);font-family:var(--text-face);font-weight:400;font-size:var(--text);line-height:var(--text-l);font-variant-numeric:lining-nums tabular-nums;font-synthesis:none;hyphens:manual;overflow-wrap:break-word}
+body:lang(de),body:lang(ru),body:lang(tr),body:lang(fr),body:lang(it),body:lang(es),body:lang(pt){hyphens:auto;-webkit-hyphenate-limit-before:5;-webkit-hyphenate-limit-after:5;hyphenate-limit-chars:12 5 5}
+h1,h2,h3,p,ul,ol,figure,pre,table,fieldset{margin:0;padding:0;border:0;font:inherit}
+ul,ol{list-style:none}
+b,strong{font-weight:600}
+img{display:block;width:100%;height:auto}
+a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+.hide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.nb{display:inline-block;max-width:100%}
+/* the first stop of the keyboard, unseen until it is reached */
+.skip{position:absolute;z-index:1;inset-inline-start:var(--m);top:0;background:var(--ink);color:var(--page);padding:9px 23px;transform:translateY(-110%)}
+.skip:focus{transform:none}
+
+/* Two edges: the margin, and the axis at 5/12 */
+.page{max-width:1440px;margin:0 auto;padding:0 var(--m)}
+main.page{padding-top:var(--s5);padding-bottom:var(--s7)}
+.cut+main.page{padding-top:var(--s6)}
+.row{display:grid;grid-template-columns:var(--left) minmax(0,1fr);column-gap:var(--slot);align-items:baseline}
+.row:has(>.r>.hand:first-child),.row:has(>.r>.hands:first-child){align-items:start}
+.row>.pic,.row>picture{align-self:start}
+.r{max-width:640px}
+.r>*+*{margin-top:var(--s2)}
+.sec{margin-top:var(--s6)}
+/* a link that stands alone: 44 px tall to a finger, the same to the eye */
+.alone{display:inline-block;max-width:100%;padding-block:8px;margin-block:-8px}
+@media (pointer:coarse){.top a{display:inline-block;padding-block:9px;margin-block:-9px}.work .top a{padding-block:10px;margin-block:-10px}.choose label{padding-block:10px}.tbl :is(th,td)>a,.who .far>a,.name>a,.row :is(h2,h3)>a,.facts a{display:inline-block;padding-block:12px;margin-block:-12px}}
+.near{margin-top:var(--s4)}
+.note{font-size:var(--small);line-height:var(--small-l);color:var(--soft)}
+.title{font-family:var(--display-face);font-size:var(--title);line-height:var(--title-l);letter-spacing:-.008em;font-variant-numeric:lining-nums proportional-nums;max-width:880px;text-wrap:pretty;word-spacing:.05em}
+
+/* Rows: one hairline above each, so a label and its answer read as one line */
+.rows>.row{border-top:1px solid var(--line);padding:var(--s2) 0 var(--s3)}
+
+/* Menu */
+.top{padding-top:var(--s4)}
+.top a{text-decoration:none}
+.top a:hover,.top [aria-current]{text-decoration:underline;text-decoration-thickness:1px}
+.top ul{display:flex;flex-wrap:wrap;column-gap:32px}
+.top li{min-width:0}.top a,.get{max-width:100%}
+
+/* A pair: first what it came from, then what you get */
+.pair{display:grid;grid-template-columns:var(--left) var(--slot) minmax(0,1fr);font-family:var(--display-face);font-size:var(--display);line-height:var(--display-l);letter-spacing:-.012em;font-variant-numeric:lining-nums proportional-nums;hyphens:manual;overflow-wrap:normal;align-items:end}
+.pair.words{overflow-wrap:break-word}
+.pair>.a{text-align:end}
+.pair>.b{font-weight:600}
+.pair>.sign{position:relative;text-align:center;font-weight:600;letter-spacing:0}
+.pair+.pair{margin-top:var(--s2)}
+.pair.said,.pair.s{align-items:start;overflow-wrap:break-word}
+.pair.said{font-size:var(--title);line-height:var(--title-l)}
+.pair.said>.a{text-align:start}
+.pair.said>.b{max-width:640px}
+.pair.said>.sign{padding-top:calc(var(--small)*var(--small-l) + var(--s1))}
+/* the arrow is not cut: it stays whole on the source side and points at the answer */
+.cut .pair.said .half{display:none}
+.cut .pair.said>.sign{width:50%}
+.pair.said .note{display:block;font-family:var(--text-face);font-weight:400;letter-spacing:0;margin-bottom:var(--s1)}
+.pair.s>.a{overflow-wrap:anywhere}
+.pair.s{font-family:var(--text-face);font-size:var(--text);line-height:var(--text-l);letter-spacing:0;font-variant-numeric:lining-nums tabular-nums}
+.pair.s+.pair.s{margin-top:var(--s1)}
+.pair>.open{font-weight:400}
+
+/* The cut: the front of a product, a company or a person, once, at the top. White holds the source, black holds the answer. */
+.cut{background:linear-gradient(var(--way),var(--page) var(--edge),var(--far) var(--edge))}
+.cut .pairs .far{color:var(--far-ink)}
+.cut .pairs .far .note{color:var(--far-soft)}
+@media (width >= 700px){.cut .top .far{color:var(--far-ink)}.cut .far .note{color:var(--far-soft)}.cut .far .get{background:var(--far-ink);color:var(--far)}.cut .far .get:focus-visible{outline-color:var(--far-ink)}}
+.cut .what{padding-top:var(--s5)}
+.cut .pairs{padding-top:var(--s5)}
+.cut .by{margin-top:var(--s1)}
+.cut .foot{padding-top:var(--s5);padding-bottom:var(--s5);align-items:end}
+.cut .foot>.far{grid-column:2}
+/* the sign lies across the cut: a second copy, half as wide, in the far colour */
+.half{display:none}
+.cut .half{display:block;position:absolute;top:0;bottom:0;inset-inline-end:0;width:50%;overflow:hidden;color:var(--far-ink)}
+.cut .half>span{display:block;width:200%;margin-inline-start:-100%;text-align:center}
+/* or the answer side is the thing itself, to every edge */
+.cut.thing .top{padding-bottom:var(--s3)}
+.cut.thing .stage{display:grid;grid-template-columns:var(--edge) minmax(0,1fr)}
+.cut.thing .src{padding-block:var(--s5);padding-inline:var(--m) calc(var(--slot)/2);text-align:end}
+.cut.thing .src .title{text-align:end}
+.got{color:var(--far-ink)}
+.got-in{padding:var(--s5) calc(var(--slot)/2)}
+.got .get{background:var(--far-ink);color:var(--far)}
+.got .get:focus-visible{outline-color:var(--far-ink)}
+/* or one picture runs through the cut: as it came on one side, as it is now on the other */
+.both{position:relative;height:clamp(280px,36cqi,560px)}
+.both img{position:absolute;inset:0;height:100%;object-fit:cover}
+.both>:nth-child(2){clip-path:inset(0 0 0 var(--edge))}
+.both>picture{position:absolute;inset:0}
+[dir=rtl] .both>:nth-child(2){clip-path:inset(0 var(--edge) 0 0)}
+.cut.over .what{padding-bottom:var(--s4)}
+/* in the dark the picture carries the edge, so the panel above it stays dark */
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cut.over{--far:#000000;--far-ink:#f1f1f1;--far-soft:#b8b8b8}}
+:root[data-theme=dark] .cut.over{--far:#000000;--far-ink:#f1f1f1;--far-soft:#b8b8b8}
+
+/* Pictures */
+.under{padding-top:var(--s2)}
+.pic .note{margin-top:var(--s2);max-width:640px}
+.pic.edge img{border:1px solid var(--line)}
+
+/* Button */
+.get{display:inline-block;background:var(--ink);color:var(--page);font:inherit;text-decoration:none;padding:9px 23px;border:1px solid transparent;border-radius:0;hyphens:none}
+.get:hover{text-decoration:underline;text-decoration-thickness:1px}
+.get:focus-visible{outline-color:var(--ink)}
+
+/* A sum */
+.sum li{display:flex}
+.sum li>:first-child{min-width:1.3em;text-align:right;margin-inline-end:16px;flex:none}
+.sum .tot{border-top:1px solid var(--ink);margin-top:var(--s1);padding-top:var(--s1);min-width:min(15rem,100%)}
+.sum .tot>:first-child{font-weight:600}
+
+/* Table */
+.tbl{width:100%;border-collapse:collapse;table-layout:fixed}
+.tbl th,.tbl td{text-align:start;font-weight:400;vertical-align:top;padding-block:8px 7px;padding-inline:0 24px;border-top:1px solid var(--line)}
+.tbl thead th{border-top:0;font-size:var(--small);line-height:var(--small-l);color:var(--soft);padding-top:0}
+.tbl tbody tr:first-child>*{border-top-color:var(--ink)}
+.tbl .c1{width:calc(min(100cqi,1440px)*5/12 - 20px)}
+.tbl .n{text-align:end;white-space:nowrap}
+.tbl :is(th,td):last-child{padding-inline-end:0}
+.tbl .c2{width:12%}
+
+/* Form */
+.field+.field{margin-top:var(--s3)}
+.field label{display:block}
+.in:not(select){appearance:none}
+.in{display:block;width:416px;max-width:100%;min-height:52px;padding:9px 15px;border:1px solid var(--ink);border-radius:0;background:var(--page);color:var(--ink);font:inherit}
+.field .note{margin-top:var(--s1)}
+.bad .in{border:2px solid var(--wrong);padding:8px 14px}
+.err{color:var(--wrong);font-size:var(--small);line-height:var(--small-l)}
+.r>.err{margin-top:var(--s1)}
+.in:focus-visible,.focus{outline:2px solid var(--ink);outline-offset:2px}
+
+/* Code, and drawings made of typed characters */
+code,pre{font-family:var(--mono);font-size:.82em;font-variant-ligatures:none;hyphens:none}
+pre{line-height:1.625;overflow-x:auto}
+.cmd{padding:var(--s1) 0}
+.draw{line-height:1.35;font-size:1rem;padding-top:6px}
+
+@media (width < 1024px){
+.top ul{column-gap:20px;row-gap:var(--s2)}
+.top a{display:inline-block;padding-block:8px;margin-block:-8px}
+.in{min-height:48px}
+.tbl.stack thead{display:none}
+.tbl.stack,.tbl.stack tbody,.tbl.stack tr,.tbl.stack th,.tbl.stack td{display:block;width:auto}
+.tbl.stack tr{border-top:1px solid var(--line);padding:12px 0}
+.tbl.stack tr:first-child{border-top-color:var(--ink)}
+.tbl.stack th,.tbl.stack td{border:0;padding:0}
+.tbl.stack td::before{content:attr(data-h) ' ';color:var(--soft)}
+}
+/* Phone: rows stack, sums keep their two sides */
+@media (width < 700px){
+.top{padding-top:var(--s3)}
+.row{display:block}
+.top .row>*+*{margin-top:var(--s2)}
+.row>*+*{margin-top:var(--s1)}
+.rows>.row>:is(h2,h3):not(.title),.rows>.row>div:first-child>:is(h2,h3):not(.title),.rows>.row>p:first-child{color:var(--soft)}
+.r{max-width:none}
+.cut{background:none}
+.cut .what{display:block;padding-top:var(--s4)}
+.cut .what>*+*{margin-top:var(--s3)}
+.cut .pairs{padding-top:32px;padding-bottom:32px;margin-top:32px;background:linear-gradient(var(--way),var(--page) var(--edge),var(--far) var(--edge))}
+.cut .pairs.words{background:none;padding:0;margin-top:32px}
+.cut .foot{display:block;padding-top:var(--s2);padding-bottom:0}
+.cut .foot>*+*{margin-top:var(--s3)}
+.cut .foot .by{margin-top:var(--s2)}
+.pair.said{display:block}
+.pair.said>.sign{display:none}
+.pair.said>.b{margin-top:var(--s3);max-width:none}
+.cut .pair.said>.a{display:block;padding:0 24px 32px}
+.cut .pair.said>.b{display:block;background:var(--far);padding:28px 24px 32px;margin-top:0}
+.pair{font-size:min(8.6cqi,var(--display))}
+.pair.said{font-size:var(--title)}
+.pair.s{display:block;font-size:var(--text)}
+.pair.s>.a{display:block;text-align:start;white-space:normal}
+.pair.s>.sign{display:inline;margin-inline-end:.3em}
+.pair.s>.b{display:inline}
+.pair.s+.pair.s{margin-top:var(--s2)}
+.cut.thing .top{padding-bottom:0}
+.cut.thing .stage{display:block}
+.cut.thing .src{padding:var(--s4) var(--m) var(--s3)}
+.cut.thing .src .title{text-align:start}
+.got{background:var(--far)}
+.got-in{padding-inline:var(--m)}
+.both{height:220px;margin-top:32px}
+.get{display:block;width:100%;text-align:center}
+.in{width:100%}
+}
+@media (width < 700px){.pairs.tight{--display:min(1.875rem,4.9cqi)}}
+/* ---- New in 2.0 ---- */
+p,li,figcaption{text-wrap:pretty}
+
+/* Large: the one sentence or sum that a page opens with. Across the cut, the last line of the source stands beside the answer */
+.large{font-family:var(--display-face);font-size:var(--large);line-height:var(--large-l);letter-spacing:-.022em;word-spacing:.05em;font-variant-numeric:lining-nums proportional-nums;hyphens:manual;text-wrap:balance;max-width:none}
+h1.large:not(.pair){--large:min(6.875rem,7.64cqi)}
+.pair.large{align-items:last baseline}
+.pair.large>.a{text-wrap:balance}
+.pair.large>.b{position:relative}
+.pair.large.words>.b{font-weight:400}
+
+/* Many pairs on one cut: a company's products, each with its one true example, its source and its name */
+.cut .pairs.open{padding-top:var(--s5)}
+.pairs.stack{position:relative}
+.cut .pairs.stack{padding-top:var(--s6)}
+.pairs.stack>div+div{margin-top:var(--s5)}
+.who{display:grid;grid-template-columns:var(--left) minmax(0,1fr);column-gap:var(--slot);margin-top:var(--s2)}
+.who>.note{text-align:end}
+.cut .pairs .far a{color:var(--far-ink)}
+.cut .end{padding-bottom:var(--s6)}
+/* words that stand to the right, against the slot, as sums do; the name and what it is under the answer */
+.pair.right>.a{text-align:end}
+.pair.right>.a>.note{margin:var(--s2) 0 0}
+.pair.right>.sign{padding-top:0}
+.pair.said .name{font-family:var(--text-face);font-size:var(--text);line-height:var(--text-l);font-weight:400;letter-spacing:0;margin-top:var(--s2)}
+.pair.said .name .note{margin:0}
+/* The real screen hangs on the answer side, under the button */
+.hung{padding-bottom:var(--s5)}
+.hung>.far{grid-column:2}
+.hung img{max-width:760px}
+@media (width < 1280px){.hung img{max-width:342px}}
+/* Facts nobody decides by: small, side by side, no lines between */
+.facts{display:grid;--c:calc((var(--left) + var(--slot))/2 - 40px);grid-template-columns:var(--c) var(--c) minmax(0,1fr) minmax(0,1fr);gap:var(--s3) 40px;hyphens:manual;margin-bottom:0;font-size:var(--small);line-height:var(--small-l);border-top:1px solid var(--line);padding-top:var(--s2)}
+.facts dt{color:var(--soft)}.facts dd{margin:0}
+
+/* Working screens: a web app, its settings, its forms. The page's sizes are for reading. All day in a screen, the same family is one step down */
+@media (width >= 700px){.work{--text:1.0625rem;--text-l:1.5294;--small:.875rem;--small-l:1.4286;--title:1.75rem;--s5:40px;--s6:72px}}
+.work .in,.work .get{min-height:44px;padding-block:8px}
+/* The black is the answer. The question and its working, then the answer. No answer yet: no black */
+.answered{background:linear-gradient(var(--way),var(--page) var(--edge),var(--far) var(--edge));border-block:1px solid var(--line);margin-top:var(--s4)}
+.answered>.page{display:grid;grid-template-columns:var(--left) var(--slot) minmax(0,1fr);align-items:last baseline;padding-block:var(--s4)}
+.answered :is(.far,.big,.then){grid-column:3}
+.answered .far{color:var(--far-ink)}
+.answered .far a{color:inherit}
+.answered .far .note{color:var(--far-soft)}
+.answered .ask{grid-column:1;margin-bottom:var(--s3)}
+.answered .from{grid-row:2}
+.answered .big,.answered .is{font-family:var(--display-face);font-size:calc(min(100cqi,1440px)*.0625);line-height:1.02;font-weight:600;letter-spacing:-.02em;font-variant-numeric:lining-nums proportional-nums}
+.answered .big{grid-row:2}
+.answered .is{grid-area:2/2}
+.answered .then{grid-row:3;margin-top:var(--s2)}
+.answered.none{background:none}
+.answered.none .far{color:inherit}
+.answered.none .far .note{color:var(--soft)}
+.answered.none .big{font-weight:400}
+/* a sentence in place of the question runs over both columns, and the time under it keeps to the slot */
+.answered .pair{grid-column:1/-1}
+.answered .pair~.note{grid-column:1}
+@media (width >= 700px){.answered .pair~.note{text-align:end}}
+/* an equals sign on an edge that isn't a front's cut */
+.is{position:relative;text-align:center;letter-spacing:0}
+.is .half{display:block;position:absolute;inset-block:0;inset-inline-end:0;width:50%;overflow:hidden;color:var(--far-ink)}
+.is .half>span{display:block;width:200%;margin-inline-start:-100%;text-align:center}
+textarea.in{min-height:8.5em;resize:vertical}
+textarea.in.one{min-height:44px;field-sizing:content;resize:none;overflow:hidden}
+.ask>.in{margin-top:var(--s1)}
+.sum.money{width:max-content;min-width:min(11em,100%);max-width:100%}
+.sum.money li{flex-wrap:wrap}
+.sum.money li>:first-child{min-width:5.2em}
+.sum.money li>:last-child{flex:1 1 4.7em;min-width:0}
+
+/* Choose one: every option in view, the chosen one solid. On and off, monthly and yearly, up to four */
+.choose{display:inline-flex;max-width:100%;flex-wrap:wrap;gap:1px;justify-self:start;border:1px solid var(--ink);background:var(--ink)}
+.choose label{position:relative;flex:1 0 auto;min-width:0;max-width:100%;padding:8px 19px 9px;background:var(--page);cursor:pointer}
+.choose input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.choose label:has(:checked){background:var(--ink);color:var(--page)}
+.choose label:has(:focus-visible){outline:2px solid var(--ink);outline-offset:3px}
+/* More options, or longer ones: a list, one under the other. Round for one, square for several */
+.list label{display:flex;align-items:baseline;gap:14px;padding:7px 0;cursor:pointer}
+.list input{font:inherit;align-self:start;appearance:none;flex:none;width:1.375rem;height:1.375rem;margin:calc((1em*var(--text-l) - 1.375rem)/2) 0 0;border:1px solid var(--ink);background:var(--page)}
+.list input[type=radio]{border-radius:50%}
+.list input:checked{background:var(--ink);box-shadow:inset 0 0 0 4px var(--page)}
+.list input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (pointer:coarse){.list label{padding-block:9px}}
+/* in a table's first column it stands level with the row */
+.tbl .list label{padding-block:9px;margin-block:-9px}
+/* A list that opens is the platform's own, with a drawn arrow head */
+select.in{appearance:none;padding-inline-end:44px;background:var(--page) url(arrow.svg) no-repeat right 16px center/13px auto;cursor:pointer}
+[dir=rtl] select.in{background-position:left 16px center}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) select.in{background-image:url(arrow-dark.svg)}}
+:root[data-theme=dark] select.in{background-image:url(arrow-dark.svg)}
+/* A second action is an outline, and never stands without the first. What can't be undone is written in red, on a step of its own */
+.get.two{background:none;color:var(--ink);border-color:var(--ink)}
+.get.gone{background:none;color:var(--wrong);border-color:var(--wrong)}
+.acts{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s3);align-items:center;margin-top:var(--s3)}
+
+/* Charts: ink from zero. What is meant is solid, what it is measured against is an outline, what is missing is a gap with words */
+.bar{display:block;border:1.5px solid var(--ink)}
+.bar.on{background:var(--ink)}
+.key{display:inline-block;width:.8em;height:.8em;margin-inline-end:.45em;vertical-align:-.04em}
+.keys{display:flex;flex-wrap:wrap;gap:0 var(--s3);color:var(--soft);font-size:var(--small)}
+.year{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:22px;height:300px;font-size:var(--small);line-height:var(--small-l)}
+.year li{display:grid;grid-template:minmax(0,1fr) auto calc(1em*var(--small-l)) calc(1em*var(--small-l))/1fr 1fr;column-gap:3px;align-items:end}
+.year .bar{grid-area:1/1;height:calc(var(--v)*100%)}
+.year .out{grid-column:2}
+.year .m{grid-area:2/1/3/3;border-top:1.5px solid var(--ink);padding-top:5px}
+.year .v{grid-area:3/1/4/3}
+.year .w{grid-area:4/1/5/3}
+.year :is(.v,.w)>i{display:inline-block;width:.55em;height:.55em;border:1.5px solid var(--ink);margin-inline-end:.35em;vertical-align:.06em}
+.year .v>i{background:var(--ink)}
+.year .none .m{border-top:1.5px dashed var(--soft);color:var(--soft)}
+.year .none .v{grid-area:3/1/5/3;color:var(--soft);align-self:start;overflow-wrap:normal;margin-inline-end:-20px}
+
+@media (width >= 1024px){.year li{font-size:min(1em,1.5cqi)}.year li:not(.none) :is(.v,.w){white-space:nowrap}}
+
+/* Paper: one sheet of Letter or A4, the page's own size. Text prints at 10.5 pt. What is owed is the answer, on the black */
+@page{margin:0}
+.paper{--text:.875rem;--text-l:1.5;--small:.75rem;--small-l:1.5;--title:1.5rem;--title-l:1.25;--m:56px;--slot:40px;--left:calc((100% + 112px)*5/12 - 76px);--edge:41.6667%;--s4:32px;--s5:40px;--s6:56px}
+.paper .tbl .c1{width:calc(41.6667cqi - 36px)}
+.due{position:relative;display:grid;grid-template-columns:var(--edge) 1fr;align-items:last baseline;margin-top:var(--s4);background:linear-gradient(var(--way),var(--page) var(--edge),var(--far) var(--edge));font-variant-numeric:lining-nums proportional-nums}
+.due>.a{padding-inline:var(--m) 25px;text-align:end}
+.due>.b{color:var(--far-ink);padding:14px var(--m) 16px calc(var(--slot)/2);font-family:var(--display-face);font-size:3rem;line-height:1.1;font-weight:600;letter-spacing:-.012em}
+.due>.b>span{display:block;font-family:var(--text-face);font-size:var(--text);line-height:var(--text-l);font-weight:400;letter-spacing:0;margin-bottom:2px}
+.due>.is{position:absolute;left:calc(var(--edge) - 20px);width:40px;bottom:16px;font-family:var(--display-face);font-size:1.75rem;line-height:3.3rem;font-weight:600}
+
+/* A long text: a section starts with its sentence at title size over both columns, a part keeps its label in the left column */
+.long>section{margin-top:var(--s6);border-top:1px solid var(--ink);padding-top:var(--s2)}
+.long>section>.title{max-width:none;margin-bottom:var(--s4)}
+.long .row+.row{margin-top:var(--s4)}
+/* a source stands beside what it proves, and under it on a phone */
+.side{color:var(--soft);font-size:var(--small);line-height:var(--small-l);max-width:20em;margin-top:var(--s1)}
+/* what the reader must not miss: two ink lines, title size, at the top */
+.warn{border-block:2px solid var(--ink);padding-block:var(--s3);margin-top:var(--s4)}
+
+/* His drawing in a front: it stands on the answer's own line. --n is how many of its own line's widths go into its width, so that
+   every place can say how wide the line comes out (--drawn) and never shows a drawing larger than the pen allows. docs/hand.md, "Ink" */
+.hand.stand{--w:min(16.4cqi,calc(var(--pen)*var(--n)));position:absolute;inset-inline-start:0;bottom:calc(100% + .9cqi);width:var(--w);height:auto;--drawn:calc(var(--w)/var(--n))}
+/* or in a row: in the answer's column over the words, or under the label */
+.r>.hand,.row>div>.hand{width:calc(var(--pen)*var(--n));max-width:100%;height:auto}
+.r>.hand{--col:calc(min(100cqi,1440px)*7/12 - 124px);margin-bottom:var(--s2);--drawn:calc(min(var(--col),640px,var(--pen)*var(--n))/var(--n))}
+.r>.hand+*{margin-top:0}
+.row>div>:is(h2,h3)+.hand{margin-top:var(--s2)}
+/* on a phone it stands on the black itself */
+.hand.stand.low{display:none}
+
+@media (width < 1024px){
+.r>.hand{--col:calc(50cqi - 76px)}
+.facts{grid-template-columns:var(--left) minmax(0,1fr);column-gap:var(--slot)}
+/* the months lie down, one row each */
+.year{display:block;height:auto}
+.year li{grid-template:auto auto/2.8em minmax(0,1fr) 3.4em;column-gap:8px;row-gap:3px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.year .bar{grid-area:1/2;height:13px;width:calc(var(--v)*100%)}
+.year .out{grid-area:2/2}
+.year .m{grid-area:1/1;border:0;padding:0}
+.year .v{grid-area:1/3;text-align:end}.year .w{grid-area:2/3;text-align:end}
+.year :is(.v,.w)>i{display:none}
+.year .none .m{border:0}.year .none .v{grid-area:1/2/2/4;text-align:start;margin:0}
+/* a table of amounts: name and amount on one line, the rest under it */
+.tbl.slim tr{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr) auto;column-gap:var(--s2)}
+.tbl.slim th{grid-column:1/3}
+.tbl.slim .n{grid-area:1/3}
+.tbl.slim td:not(.n){font-size:var(--small);line-height:var(--small-l);color:var(--soft)}
+.tbl.slim :where(td:not(.n)~td:not(.n)){grid-column:2/-1}
+.tbl.slim .why{grid-column:1/-1}
+.tbl.slim td::before{content:none}
+}
+@media (width < 700px){
+/* a headline that crosses the cut on a wide page is one plain sentence here, and the black starts with the first sum */
+.cut .pairs.open{background:none;margin-top:var(--s3);padding:var(--s4) var(--m) 0}
+.pair.large{--large:min(8cqi,2.625rem);font-size:var(--large)}
+.pair.large.words{display:block;--large:11cqi}
+.pair.large.words>*{display:inline}
+.pair.large.words>.b{color:var(--ink)!important}
+.cut .pairs.stack{padding-top:var(--s5);padding-bottom:var(--s4);margin-top:var(--s4)}
+.cut .pairs.end{padding-bottom:0;margin-top:var(--s4)}
+.pair.right>.a{text-align:start}
+.who .note{font-size:min(var(--small),5cqi)}
+.who a{font-size:min(var(--text),6.4cqi)}
+.cut .hung{padding-block:0}.hung .note:empty{display:none}
+.hung .pic{padding-top:var(--s4)}
+.answered{background:none;border:0}
+.answered>.page{display:block;padding-bottom:0}
+.answered .is{display:none}
+.answered:not(.none) .far{background:var(--far);margin:var(--s4) calc(var(--m)*-1) 0;padding:24px var(--m) 0}
+.answered:not(.none) .then{margin-top:0;padding:12px var(--m) 28px}
+.answered .big{font-size:min(3.5rem,16cqi);white-space:nowrap}
+.answered.none .big{margin-top:var(--s4)}
+.answered .pair~.then{margin-top:var(--s2)}
+main section>.row>*+*{margin-top:var(--s2)}
+.long .row{display:flex;flex-direction:column;align-items:stretch}
+.long .row>div:first-child{display:contents}
+.long .row>*+*,.long .side{margin-top:var(--s1)}
+.long .side{order:3}
+.hand.stand{display:none}
+.hand.stand.low{display:block;inset-inline:auto 24px;bottom:calc(100% - .4px);--w:calc(var(--pen)*var(--n))}
+.r>.hand{--col:calc(100cqi - 48px)}
+h1.large:not(.pair){--large:11cqi}
+}
+
+/* long amounts at the large size: 102.880,66 € */
+.pairs.tight .pair.large:not(.words){--large:min(4.5rem,calc(min(100cqi,1440px)*.055 - 10px))}
+@media (width < 1024px){.pairs.tight .pair.large:not(.words){--large:5.6cqi}}
+@media (width < 700px){.pairs.tight .pair.large:not(.words){--large:min(6cqi,2.625rem)}}
+
+/* Chinese. A character fills its em, so lines stand further apart, and the figures beside it are drawn 8% larger. docs/foundations.md, "Chinese" */
+@font-face{font-family:"Han Marks";font-weight:400;src:local("Songti SC Regular"),local("STSongti-SC-Regular"),local("Noto Serif CJK SC"),local("NotoSerifCJKsc-Regular"),local("SimSun");unicode-range:U+B7,U+2014,U+2018-2019,U+201C-201D,U+2026}
+@font-face{font-family:"Han Marks";font-weight:600;src:local("Songti SC Bold"),local("STSongti-SC-Bold"),local("Noto Serif CJK SC Bold"),local("NotoSerifCJKsc-Bold"),local("SimSun");unicode-range:U+B7,U+2014,U+2018-2019,U+201C-201D,U+2026}
+@font-face{font-family:"House Text Han";font-weight:400;font-display:block;src:url(HouseSerif-Text-Regular.woff2) format("woff2");size-adjust:108%}
+@font-face{font-family:"House Text Han";font-weight:600;font-display:block;src:url(HouseSerif-Text-Semibold.woff2) format("woff2");size-adjust:108%}
+html:lang(zh){--text-face:"Han Marks","House Text Han",var(--local),serif;--display-face:"Han Marks","House Display",var(--local),serif;--text-l:1.7143;--small-l:1.625;--title-l:1.3889;text-autospace:normal;line-break:strict;text-spacing-trim:trim-start}
+@media (width < 1024px){html:lang(zh){--text-l:1.7368;--small:1rem;--title-l:1.4286}}
+.title:lang(zh),.large:lang(zh){letter-spacing:0}
+.r:lang(zh){max-width:30em}
+@media (width >= 1024px){.r>p:lang(zh){text-align:justify}}
+a:lang(zh),.top a:lang(zh){text-underline-offset:.32em}
+/* a unit written with a character: as tall as the figures it follows */
+.pair .u{font-size:.72em;letter-spacing:0}
+/* an English word on a Chinese page gets the house face back */
+:lang(zh) [lang|=en]{--text-face:"House Text Han",Charter,serif;font-family:var(--text-face)}
+
+/* Right to left: the page mirrors, the arrow turns, amounts keep their own order */
+[dir=rtl] .pair,[dir=rtl] .title{letter-spacing:0}
+[dir=rtl] .to{transform:scaleX(-1)}
+[dir=rtl] :is(.pair:not(.said,.words)>:is(.a,.b),.pair:not(.said,.words) .nb,.tbl .n,.sum li>:first-child,.answered .big){unicode-bidi:plaintext}
+[dir=rtl] :is(.pair:not(.said,.words)>.a,.tbl .n){text-align:left}
+[dir=rtl] :is(.pair:not(.said,.words)>.b,.answered .big){text-align:right}
+
+/* His handwriting: a finished drawing in the page, see docs/hand.md */
+.hand{color:var(--hand);display:block;overflow:visible;pointer-events:none}
+/* One pen at every size. A drawing is inked no thicker than the pen where it is shown largest. Where it is shown smaller its line gets
+   thinner with it, and a stroke that doesn't scale fills it up again. --drawn says how wide the line comes out by itself in that place. */
+.hand path,path.hand{stroke:currentColor;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-width:max(0px,calc(var(--pen) - var(--drawn,var(--pen))))}
+.hands{display:inline-flex;align-items:flex-end;gap:.35em}.hands>.hand{height:100%;width:auto;flex:none}.hands>[hidden]{display:none}
+.far .hand,.half .hand{color:var(--hand-far)}
+@media (forced-colors:active){.hand,.far .hand,.half .hand{color:CanvasText}.got{background:Canvas}.got,.got .note{color:CanvasText}.bar.on{forced-color-adjust:none;background:CanvasText}.choose label:has(:checked){forced-color-adjust:none;background:Highlight;color:HighlightText}.cut .half{display:none}.get{border-color:currentColor}.list input:checked{forced-color-adjust:none;background:CanvasText;border-color:CanvasText;box-shadow:inset 0 0 0 4px Canvas}.year .v>i{forced-color-adjust:none;background:CanvasText;border-color:CanvasText}}
+@media print{
+:root:root:root{--page:#fff;--ink:#000;--soft:#444;--line:#aaa;--far:#fff;--far-ink:#000;--far-soft:#444;--hand:#a56e13;--hand-far:#a56e13;--wrong:#b3261e}
+.cut,.cut .pairs{background:none!important}.half{display:none!important}.get,.cut .far .get,.got .get{border-color:#000;color:#000;background:none!important}
+.pair,.row,.pic,tr,.year li{break-inside:avoid}nav{display:none}
+.answered{background:none!important}.answered .is .half,.due .is .half{display:none}
+.bar,.paper .due,.list input:checked,.choose label:has(:checked),.year .v>i{print-color-adjust:exact}
+:root:root:root select.in{background-image:none}
+.paper .due{--far:#111;--far-ink:#fff}.paper .due .is .half{display:block!important}
+}
