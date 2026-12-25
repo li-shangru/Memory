@@ -38,6 +38,14 @@ and wheel SHA-256
 The wheel is preserved byte-for-byte; see its build recipe's code-tree
 hash rather than treating these strings as a local installation inventory.
 
+## Bundled fonts
+
+The local UI serves twelve font files from `src/memory/ui/static/fonts/`:
+"House Serif", a subset and renaming of Piazzolla. They are used under the SIL
+Open Font License 1.1 and not under Memory's MIT license.
+
+- [Font license](../src/memory/ui/static/fonts/OFL.txt)
+
 ## Other dependencies
 
 `pyproject.toml` declares runtime and development dependencies; `uv.lock` pins
