@@ -3672,7 +3672,7 @@ def test_approval_handoff_command_parses_under_the_real_cli_parser(
     # rather than repeating its filesystem path on this wire.
     route = str(handoff["review_path"])
     assert route.startswith("Run `memory ui`")
-    assert "Pending Reviews" in route
+    assert "open Reviews" in route
     assert "--home" in route and str(synthetic_store.root) not in route
 
 
@@ -3862,8 +3862,7 @@ def test_mcp2_owner_cancel_requires_approval_and_leaves_draft_unchanged(
             ]
         ),
         "review_path": (
-            "Run `memory ui` with the same --home as `command`, "
-            "then open Pending Reviews."
+            "Run `memory ui` with the same --home as `command`, then open Reviews."
         ),
     }
 

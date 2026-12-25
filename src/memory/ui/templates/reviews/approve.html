@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% set nav = "reviews" %}
-{% from "_parts.html" import copy_button %}
+{% from "_parts.html" import copy_button, level_marks, proposed_level %}
 {% block title %}Review approval · Memory{% endblock %}
 {% block content %}
 {% set revision = manifest.revision %}
@@ -11,8 +11,8 @@
    exact revision, and the revision identifier and digest shown here are the
    contract. Typography is all this section is allowed to change. #}
 <dl class="tech-rows approval-contract">
-  <div><dt>Revision</dt><dd class="wrap-anywhere"><span class="mono" data-approval-revision="{{ revision.revision_id }}">{{ revision.revision_id }}</span> {{ copy_button(revision.revision_id, "Revision") }}</dd></div>
-  <div><dt>Canonical digest</dt><dd class="wrap-anywhere"><span class="mono" data-approval-digest="{{ revision.digest }}">{{ revision.digest }}</span> {{ copy_button(revision.digest, "Canonical digest") }}</dd></div>
+  <div><dt>Version</dt><dd class="wrap-anywhere"><span class="mono" data-approval-revision="{{ revision.revision_id }}">{{ revision.revision_id }}</span> {{ copy_button(revision.revision_id, "Revision") }}</dd></div>
+  <div><dt>Fingerprint</dt><dd class="wrap-anywhere"><span class="mono" data-approval-digest="{{ revision.digest }}">{{ revision.digest }}</span> {{ copy_button(revision.digest, "Canonical digest") }}</dd></div>
   <div><dt>Revision lifecycle</dt><dd>{{ revision.lifecycle.replace("_", " ") }}</dd></div>
   <div><dt>Validation</dt><dd>{{ manifest.validation_state }}</dd></div>
   <div><dt>Adapter origin</dt><dd>{{ revision.adapter_origin.value }}</dd></div>
@@ -41,7 +41,9 @@
   <h2 id="approval-item-roster-heading">Complete item roster</h2>
   <ol class="card-list">
   {% for item in manifest.item_roster %}
-    <li class="card" data-roster-item="{{ item.item_id }}" data-item-status="{{ item.status }}" data-change-kind="{{ item.change_kind }}">
+    {% set level, replaced = item.sensitivity.value, item.replaced_sensitivity.value if item.replaced_sensitivity else none %}
+    <li class="card {{ level_marks(level, replaced) }}" data-roster-item="{{ item.item_id }}" data-item-status="{{ item.status }}" data-change-kind="{{ item.change_kind }}">
+      {{ proposed_level(level, replaced) }}
       <p><a class="mono wrap-anywhere" href="{{ review_item_href(base, item.item_id, none) }}">{{ item.item_id }}</a></p>
       <p>{{ item.statement_preview }}</p>
       <p class="card-meta"><span class="state-tag">{{ item.status }}</span><span>{{ item.change_kind.replace("_", " ") }}</span></p>

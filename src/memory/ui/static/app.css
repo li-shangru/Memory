@@ -134,7 +134,7 @@ nav [aria-current="page"] { text-decoration-thickness: 2px; }
 .field { display: block; flex: 1; min-width: 0; }
 .field > * + * { margin-top: var(--s1); }
 .search .in { flex: 1; width: auto; min-width: 0; }
-.search-bar input { max-width: none; }
+.search-bar .field input:not([type="hidden"]) { max-width: none; }
 .search button { flex: none; }
 .search-row > h2 { padding-top: 9px; }
 .search-row form > * + * { margin-top: var(--s1); }
@@ -255,7 +255,12 @@ button.copy-button { padding: 4px 0; margin-block: -4px; }
   .tbl.mems td { display: inline-block; margin-inline-end: 20px; }
   .tbl.mems td::before { content: attr(data-h) " "; color: var(--muted); }
 }
-@media print { header.top nav, footer, form, .acts { display: none; } }
+@media print { header.top nav, .body > nav.rowed, footer, form, .acts { display: none; } }
+/* Where the system picks the colours, a drawn state would vanish. */
+@media (forced-colors: active) {
+  input[type="checkbox"] { appearance: auto; }
+  .sensitivity-dot, .graph-node { forced-color-adjust: none; }
+}
 
 /* Graph lenses. Geometry comes from SVG attributes; every colour here is an
    existing token, so both modes stay auditable as two flat palettes.

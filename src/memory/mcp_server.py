@@ -1700,10 +1700,9 @@ def _approval_handoff(
         # handoff needs, and this field's own 512-byte budget was written for
         # a short path, not for a second `--home`.
         "review_path": (
-            "Run `memory ui` with the same --home as `command`, "
-            "then open Pending Reviews."
+            "Run `memory ui` with the same --home as `command`, then open Reviews."
             if relocated
-            else "Run `memory ui`, then open Pending Reviews."
+            else "Run `memory ui`, then open Reviews."
         ),
     }
 

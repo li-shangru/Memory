@@ -253,7 +253,8 @@ lineage, exact source evidence, and approval/application provenance.
 
 Normal sensitivity goes unmarked. A sensitive or restricted memory says so
 before its statement and stands between two heavy lines, in the list, in a
-review, and on its own page.
+review, at its approval, and on its own page. A correction that would change
+the level names both: "Restricted now, normal if you approve".
 
 Validity appears beside each statement. **This is the current version**
 identifies the lineage head; it does not assert that the information still
@@ -286,9 +287,9 @@ pipe, a PTY, or a model argument is never owner-presence proof. Cancelling,
 failing, timing out, letting the binding expire, or losing the session applies
 nothing.
 
-Compare the digest shown on the approval page with the digest on the review
-page before you approve. If they differ, the review moved on and you are
-looking at a stale page.
+Compare the **Fingerprint** on the approval page with the one on the review
+page before you approve. It is the canonical digest of that exact version. If
+they differ, the review moved on and you are looking at a stale page.
 
 `memory approve CHANGE_SET_ID --revision REVISION_ID --digest DIGEST` is the
 equivalent command-line path: it renders the exact unapplied review and then

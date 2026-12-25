@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% set nav = "reviews" %}
-{% from "_parts.html" import applies, guard_link_row, kind_chip, sensitivity_first, sensitivity_sentence, short_id, tech_row %}
+{% from "_parts.html" import applies, guard_link_row, kind_chip, level_marks, proposed_level, sensitivity_sentence, short_id, tech_row %}
 {% block title %}Memory Review · Memory{% endblock %}
 {% macro compared_field(label, predecessor, proposal, css_class="") %}
 {% set change = "added" if predecessor is none else "unchanged" if predecessor == proposal else "changed" %}
@@ -88,7 +88,7 @@
       <p>It cannot be approved yet.{% if open_sources %} {{ "No decision is recorded for " ~ (open_sources | length) ~ (" file: " if open_sources | length == 1 else " files, such as ") }}{{ source_name(open_sources[0].source_id) }}.{% endif %}</p>
       {% if not audit_handle %}<p class="acts"><a class="get" href="{{ base }}/blockers">Show what blocks it</a></p>{% endif %}
     {% else %}
-      <p>Proposed by {{ {"mcp": "an AI", "owner_ui": "you", "cli": "the command line", "system": "Memory"}.get(revision.adapter_origin.value, revision.adapter_origin.value) }} from {{ "this file" if manifest.source_roster | length == 1 else "these " ~ (manifest.source_roster | length) ~ " files" }}.
+      <p>{# The origin names who made this version, not who first proposed it. #}{{ {"mcp": "Proposed by an AI", "owner_ui": "Last changed by you, and drawn", "cli": "Written on the command line", "system": "Written by Memory"}.get(revision.adapter_origin.value, "Drawn") }} from {{ "this file" if manifest.source_roster | length == 1 else "these " ~ (manifest.source_roster | length) ~ " files" }}.
       {%- if active_items %} {% if new_items | length == active_items | length %}{{ "It is" if active_items | length == 1 else "All are" }} new.{% elif not new_items %}{{ "It replaces a memory" if active_items | length == 1 else "Each replaces a memory" }} you approved.{% else %}{{ new_items | length }} {{ "is" if new_items | length == 1 else "are" }} new, and {{ active_items | length - new_items | length }} {{ "replaces a memory" if active_items | length - new_items | length == 1 else "replace memories" }} you approved.{% endif %}{% endif %}
       {%- if rejected_items %} {{ count_of(rejected_items | length, "proposal is", "proposals are") }} rejected and won’t be kept.{% endif %} No memory changes until you approve.</p>
       {% if not audit_handle %}
@@ -158,7 +158,9 @@
   <h2 id="item-roster-heading">All {{ manifest.item_roster | length }} proposed</h2>
   <ol class="card-list">
   {% for item in manifest.item_roster %}
-    <li data-roster-item="{{ item.item_id }}" data-item-status="{{ item.status }}" data-change-kind="{{ item.change_kind }}">
+    {% set level, replaced = item.sensitivity.value, item.replaced_sensitivity.value if item.replaced_sensitivity else none %}
+    <li class="{{ level_marks(level, replaced) }}" data-roster-item="{{ item.item_id }}" data-item-status="{{ item.status }}" data-change-kind="{{ item.change_kind }}">
+      {{ proposed_level(level, replaced, applied) }}
       <a class="roster-statement-preview" href="{{ review_item_href(base, item.item_id, audit_handle) }}">{{ item.statement_preview }}</a>{% if item.statement_elided %}<span class="visually-hidden"> Preview ends here; open the comparison for the complete statement.</span>{% endif %}
       <p class="note">{{ "New" if item.change_kind == "new_memory" else "Replaced a memory you approved" if applied else "Replaces a memory you approved" }}{% if item.status != "active" %}. Rejected{% endif %}</p>
     </li>
@@ -190,7 +192,7 @@
     <fieldset>
       <legend>Active items to reject</legend>
       {% for item in active_items %}
-      <label class="bulk-item"><input type="checkbox" name="item_id" value="{{ item.item_id }}" data-exact-reference="{{ item.item_id | tojson | forceescape }}"> <span>{{ item.statement_preview }}</span></label>
+      <label class="bulk-item"><input type="checkbox" name="item_id" value="{{ item.item_id }}" data-exact-reference="{{ item.item_id | tojson | forceescape }}"> <span>{% if item.sensitivity.value != "normal" %}{{ item.sensitivity.value | capitalize }}. {% endif %}{{ item.statement_preview }}</span></label>
       {% endfor %}
     </fieldset>
     <button type="submit">Reject the selected items</button>
@@ -202,7 +204,7 @@
     <fieldset>
       <legend>Rejected items to restore</legend>
       {% for item in rejected_items %}
-      <label class="bulk-item"><input type="checkbox" name="item_id" value="{{ item.item_id }}" data-exact-reference="{{ item.item_id | tojson | forceescape }}"> <span>{{ item.statement_preview }}</span></label>
+      <label class="bulk-item"><input type="checkbox" name="item_id" value="{{ item.item_id }}" data-exact-reference="{{ item.item_id | tojson | forceescape }}"> <span>{% if item.sensitivity.value != "normal" %}{{ item.sensitivity.value | capitalize }}. {% endif %}{{ item.statement_preview }}</span></label>
       {% endfor %}
     </fieldset>
     <button type="submit">Restore the selected items</button>
@@ -231,14 +233,15 @@
     {% set said = quoted[0] if quoted else item.proposal_evidence[0] if item.proposal_evidence else none %}
     {% set before = item.predecessor.revision if item.predecessor else none %}
     {% set names.by_id = dict(names.by_id, **dict(item.predecessor_source_names)) %}
-    <li class="{{ "marked" if level != "normal" }}" data-review-item="{{ item.item_id }}" data-item-status="{{ item.status }}" data-change-kind="{{ item.change_kind }}">
+    {% set replaced = before.effective_sensitivity.value if before else none %}
+    <li class="{{ level_marks(level, replaced) }}" data-review-item="{{ item.item_id }}" data-item-status="{{ item.status }}" data-change-kind="{{ item.change_kind }}">
       <h3 class="visually-hidden">Memory {{ item.ordinal + 1 }} of {{ manifest.item_roster | length }}</h3>
-      {{ sensitivity_first(level) }}
+      {{ proposed_level(level, replaced, applied) }}
       <div class="pair said" data-proposal>
         <p class="a">{% if said %}{{ said_in(said) }}{{ quote(said) }}{% else %}<span class="note">Was said</span><span>No evidence locator is recorded.</span>{% endif %}</p>
         <span class="sign" aria-hidden="true">→</span>
         <p class="b open">
-          <span class="note">{% if item.status != "active" %}Rejected, {{ "not" if applied else "won’t be" }} kept{% elif before %}{{ "Replaced" if applied else "Would replace" }} what you approved on {{ before.recorded_at | memory_day }}{% else %}{{ "Kept" if applied else "Would be kept" }}{% endif %}</span>
+          <span class="note">{% if item.status != "active" %}Rejected, {{ "won’t be" if is_draft else "not" }} kept{% elif before %}{{ "Replaced" if applied else "Would replace" if is_draft else "Would have replaced" }} what you approved on {{ before.recorded_at | memory_day }}{% else %}{{ "Kept" if applied else "Would be kept" if is_draft else "Was proposed" }}{% endif %}</span>
           {% if before and before.statement != item.proposal.statement -%}
           <span class="statement-diff exact" data-statement-change="changed"><span class="visually-hidden">Statement wording changes: </span>
           {%- for part in compare_statements(before.statement, item.proposal.statement) -%}
@@ -268,10 +271,11 @@
         </section>
         {# The marked wording above shows what changed. Both statements also
            stand complete, so neither has to be read out of the other. #}
-        {% if before.statement != item.proposal.statement %}<p class="also"><span class="note">What {% if item.status != "active" %}was proposed{% elif applied %}you kept{% else %}you would keep{% endif %}, in full</span><span class="exact">{{ item.proposal.statement }}</span></p>{% endif %}
-        <section data-predecessor aria-label="What it {{ "replaced" if applied else "would replace" }}">
-          <p class="note">What it {{ "replaced" if applied else "would replace" }}, as you approved it. <a href="/memories/{{ before.memory_id }}{{ q }}">Open it</a></p>
+        {% if before.statement != item.proposal.statement %}<p class="also"><span class="note">What {% if item.status != "active" or not (is_draft or applied) %}was proposed{% elif applied %}you kept{% else %}you would keep{% endif %}, in full</span><span class="exact">{{ item.proposal.statement }}</span></p>{% endif %}
+        <section data-predecessor aria-label="What it {{ "replaced" if applied else "would replace" if is_draft else "would have replaced" }}">
+          <p class="note">What it {{ "replaced" if applied else "would replace" if is_draft else "would have replaced" }}, as you approved it. <a href="/memories/{{ before.memory_id }}{{ q }}">Open it</a></p>
           <p class="exact">{{ before.statement }}</p>
+          <p class="note">{{ kind_chip(before.kind.value) }}. {{ sensitivity_sentence(before.effective_sensitivity.value) }}{% if before.effective_sensitivity != before.stored_sensitivity %} It was stored as {{ before.stored_sensitivity.value }}, and a source it rests on is held higher.{% endif %}</p>
           {% for locator in item.predecessor_evidence %}
           <p class="also">{{ said_in(locator) }}{{ quote(locator) }}</p>
           {% endfor %}
@@ -310,7 +314,8 @@
             <div><dt>Target lineage</dt><dd class="wrap-anywhere mono">{{ item.proposal.target_lineage_id or "New lineage" }}</dd></div>
             <div data-expected-head="{{ item.proposal.expected_head_id or '' }}"><dt>Target predecessor</dt><dd class="wrap-anywhere mono">{{ item.proposal.expected_head_id or "None" }}</dd></div>
             {% if item.predecessor %}<div data-predecessor-current-head="{{ item.predecessor.current_head_id }}"><dt>Current predecessor head</dt><dd class="wrap-anywhere"><a class="mono" href="/memories/{{ item.predecessor.current_head_id }}{{ q }}">{{ item.predecessor.current_head_id }}</a></dd></div>{% endif %}
-            {% for locator in item.proposal_evidence %}{{ tech_row("Blob digest", locator.blob_digest, copy=false) }}{% endfor %}
+            {% for locator in item.proposal_evidence %}{{ tech_row("Evidence, " ~ locator.mode, locator.blob_digest, copy=false) }}{% endfor %}
+            {% for locator in item.predecessor_evidence %}{{ tech_row("Predecessor evidence, " ~ locator.mode, locator.blob_digest, copy=false) }}{% endfor %}
           </dl>
         </details>
       </div>
@@ -347,7 +352,7 @@
   <ol class="card-list">
   {% for entry in revisions.items %}
     <li class="card" data-revision-row data-audit-revision="{{ entry.revision_id }}" data-adapter-origin="{{ entry.adapter_origin.value }}" data-revision-lifecycle="{{ entry.lifecycle }}">
-      <a href="/reviews/{{ change_set_id }}/revisions/{{ entry.revision_id }}{{ q }}">Revision {{ short_id(entry.revision_id) }}</a>
+      <a href="/reviews/{{ change_set_id }}/revisions/{{ entry.revision_id }}{{ q }}">Version {{ short_id(entry.revision_id) }}</a>
       <p class="card-meta">
         <span class="state-tag">{{ entry.lifecycle.replace("_", " ") }}</span>
         <span>origin {{ entry.adapter_origin.value }}</span>
@@ -356,8 +361,8 @@
         <span>accounted {{ entry.accounted_source_count }} of {{ entry.batch_source_count }}</span>
       </p>
       <p class="card-meta">
-        <span class="mono">predecessor {{ entry.predecessor_revision_id or "None" }}</span>
-        <span class="mono">digest {{ entry.digest }}</span>
+        <span class="mono">version before it {{ entry.predecessor_revision_id or "none" }}</span>
+        <span class="mono">fingerprint {{ entry.digest }}</span>
       </p>
     </li>
   {% else %}
@@ -382,6 +387,8 @@
         "duplicate_lineage_target": "Two proposals would replace the same memory. Reject one of them.",
         "invalid_review": "A source, a quote or a decision in this review no longer matches what the Store holds. Edit or reject the memory it names, or ask your AI to write the review again.",
       }[blocker.code] }}{% if blocker.source_id and names.by_id.get(blocker.source_id) %} <a href="/sources/{{ blocker.source_id }}{{ q }}">Open {{ source_name(blocker.source_id) }}</a>{% endif %}</p>
+      {% if can_edit and blocker.code == "unaccounted_source" %}<p class="acts"><a class="alone" href="{{ base }}/edits/set_source_no_memory?source_id={{ blocker.source_id }}">Record that it holds nothing to keep</a><a class="alone" href="{{ base }}/edits/add_item">Add a memory from it</a></p>
+      {% elif can_edit and blocker.item_id %}<p class="acts"><a class="alone" href="{{ review_item_edit_href(base, 'replace_item', blocker.item_id) }}">Edit the memory</a><a class="alone" href="{{ review_item_edit_href(base, 'reject_item', blocker.item_id) }}">Reject it</a></p>{% endif %}
       <p class="card-meta">
         <span>{{ blocker.code.replace("_", " ") | capitalize }}</span>
         {% if blocker.item_id %}<span class="mono">Item {{ blocker.item_id }}</span>{% endif %}

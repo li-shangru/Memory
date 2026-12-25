@@ -20,7 +20,17 @@
 
 {# In a sentence of ordinary words it is one more of them. #}
 {% macro sensitivity_sentence(level) -%}
-<span class="visually-hidden">Effective sensitivity: {{ level }}. </span><span aria-hidden="true">{{ level | capitalize }} sensitivity.</span>
+{{ level | capitalize }} sensitivity.
+{%- endmacro %}
+
+{# One proposed item. What it is now matters as much as what it would become:
+   lowering a level is the change an owner must not miss. #}
+{% macro proposed_level(level, replaced=none, applied=false) -%}
+{%- if replaced and replaced != level %}<span class="level">{{ replaced | capitalize }} {{ "before" if applied else "now" }}, {{ level }} {{ "since you approved" if applied else "if you approve" }}</span>
+{%- elif level != "normal" %}<span class="level">{{ level | capitalize }}</span>{% endif -%}
+{%- endmacro %}
+{% macro level_marks(level, replaced=none) -%}
+{%- if level != "normal" or (replaced and replaced != "normal") %}marked{% endif -%}
 {%- endmacro %}
 
 {% macro kind_chip(kind) -%}

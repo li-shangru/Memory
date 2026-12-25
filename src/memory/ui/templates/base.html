@@ -20,8 +20,8 @@
       <p><a href="/">Memory</a></p>
       <nav aria-label="Primary">
         <ul>
-          <li><a href="/reviews"{{ here("reviews") }}>Reviews{{ waiting(status.pending_review_count if status, "pending-review-count", "pending reviews") }}</a></li>
-          <li><a href="/inbox"{{ here("inbox") }}>Inbox{{ waiting(status.inbox.staged_visible_entry_count if status, "inbox-count", "staged Inbox entries") }}</a></li>
+          <li><a href="/reviews"{{ here("reviews") }}>Reviews{{ waiting(status.pending_review_count if status, "pending-review-count", "pending") }}</a></li>
+          <li><a href="/inbox"{{ here("inbox") }}>Inbox{{ waiting(status.inbox.staged_visible_entry_count if status, "inbox-count", "staged") }}</a></li>
           <li><a href="/memory"{{ here("memories") }}>Memories</a></li>
           <li><a href="/graph"{{ here("graph") }}>Graph</a></li>
           <li><a href="/sources"{{ here("sources") }}>Sources</a></li>

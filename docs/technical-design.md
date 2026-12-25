@@ -1409,7 +1409,7 @@ survives being pasted or executed, and it names the console entry point
 rather than an interpreter path. `--home` appears only when the runtime root
 differs from the default home; the common install therefore puts no
 filesystem path on this wire. `review_path` carries a short instruction --
-run `memory ui`, then open Pending Reviews -- rather than a URL or a path.
+run `memory ui`, then open Reviews -- rather than a URL or a path.
 The owner UI binds an ephemeral port and trades a one-shot launch link for a
 session, so the MCP process has no stable origin to name and an emitted path
 was something the owner could not click. When the Store is not on the default
@@ -2157,13 +2157,17 @@ from the browser.
 ### 10.4.1 Appearance
 
 The look is Design 2.0.0. `static/design.css` is that version's stylesheet,
-copied whole; only the paths of its fonts and of its menu arrow differ.
+copied whole except where every page being local calls for it: fonts sit beside
+it, the arrow of a select is a file, and text waits for its typeface.
 `static/app.css` holds what these pages need beyond it. A newer version of the
-design system replaces the first file and never edits it. A test keeps the
-colours of the two files in step and keeps every one of them without a hue.
+design system replaces the first file and never edits it. Tests keep
+the colours of the two files in step and keep any hue out of the second.
 
-State is therefore a word, a weight, or a line. A sensitivity other than normal
-is the first word of its row, and the row stands between two heavy lines. The
+State is therefore a word, a weight, or a line. In the memory list, in every
+part of a review that names an item, at its approval, and on the memory's own
+page, a sensitivity other than normal comes before the statement, and the row
+stands between two heavy lines. A correction that would change the level says
+both, the present one first. The
 black half of a page is reserved for what the owner approved and still stands:
 a current memory or an applied review. The graph alone shows sensitivity as a
 shade, because a mark there has no room for a word; its key and each mark's

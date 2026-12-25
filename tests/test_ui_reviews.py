@@ -4318,6 +4318,72 @@ def test_review_detail_offers_the_approval_entry_only_for_a_valid_draft(
     assert "data-approval-entry" not in historical.text
 
 
+def test_a_change_of_sensitivity_is_said_first_wherever_the_item_is_named(
+    review_ui: ReviewUi,
+) -> None:
+    """Catch a correction that quietly lowers what a restricted memory is."""
+    review = review_ui.review
+    revision_id = review_ui.current_revision().revision.revision_id
+    base = f"/reviews/{review.change_set_id}/revisions/{revision_id}"
+
+    for path in (base, f"{base}/items"):
+        page = review_ui.client.get(path).text
+        marker = page.index(f'="{review.correction_item_id}" data-item-status')
+        opening = page.rindex("<li", 0, marker)
+        row = page[opening : page.index("on Sunday", marker)]
+        assert 'class="marked"' in row
+        assert "Restricted now, sensitive if you approve" in row
+
+    # The approval page repeats it, and is reachable once nothing blocks.
+    _repair_to_valid(review_ui)
+    _location, approval = _final_page(review_ui)
+    assert "Restricted now, sensitive if you approve" in approval.text
+
+
+def test_a_review_names_who_made_this_version_and_never_the_owner_as_author(
+    review_ui: ReviewUi,
+) -> None:
+    """Catch the owner being called the author of what an agent proposed."""
+    path = f"/reviews/{review_ui.review.change_set_id}"
+    _repair_to_valid(review_ui)
+    page = review_ui.client.get(path).text
+
+    assert "Last changed by you, and drawn from these 3 files." in page
+    assert "Proposed by you" not in page
+
+
+def test_a_blocker_offers_the_step_that_clears_it(review_ui: ReviewUi) -> None:
+    """Catch a blocked review that names a problem and leaves the owner there."""
+    review = review_ui.review
+    revision_id = review_ui.current_revision().revision.revision_id
+    base = f"/reviews/{review.change_set_id}/revisions/{revision_id}"
+    blockers = review_ui.client.get(f"{base}/blockers").text
+
+    assert 'data-blocker-code="unaccounted_source"' in blockers
+    assert (
+        f'href="{base}/edits/set_source_no_memory'
+        f'?source_id={review.unaccounted_source_id}"' in blockers
+    )
+    assert f'href="{base}/edits/add_item"' in blockers
+
+
+def test_a_superseded_version_promises_nothing_and_offers_no_edit(
+    review_ui: ReviewUi,
+) -> None:
+    """Catch an old version speaking as though it could still be approved."""
+    review = review_ui.review
+    first = review_ui.current_revision().revision.revision_id
+    _repair_to_valid(review_ui)
+    old = review_ui.client.get(
+        f"/reviews/{review.change_set_id}/revisions/{first}/items"
+    ).text
+
+    assert "Would have replaced what you approved on" in old
+    assert "you would keep" not in old
+    assert "Would be kept" not in old
+    assert "/edits/" not in old
+
+
 def test_non_draft_revisions_show_no_approvability_verdict(
     review_ui: ReviewUi,
 ) -> None:

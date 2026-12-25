@@ -6,6 +6,21 @@
 {% set coverage = page.projection_coverage %}
 {% set searched = coverage.current_heads == coverage.indexed_current_heads %}
 {% set plain = not query and not active_filters %}
+{% macro facets() %}
+  {% if page.kind_counts %}
+  {% if not plain %}<p class="note">All {{ coverage.current_heads }} by kind:</p>{% endif %}
+  <div class="acts facets">
+  {% for kind, count in page.kind_counts %}
+    <form method="post" action="/memory/search" data-facet-kind data-authenticated-post>
+      <input type="hidden" name="query" value="{{ query }}">
+      <input type="hidden" name="kind" value="{{ kind }}">
+      {% for active in active_filters if active.name != "kind" %}<input type="hidden" name="{{ active.name }}" value="{{ active.value }}">{% endfor %}
+      <button class="aslink" type="submit">{{ kind | capitalize }}s, {{ count }}<span class="visually-hidden"> current memories</span></button>
+    </form>
+  {% endfor %}
+  </div>
+  {% endif %}
+{% endmacro %}
 <h1 class="visually-hidden">Memories</h1>
 <section class="search-row">
   <h2><label for="memory-query">Search your memories</label></h2>
@@ -64,18 +79,7 @@
 
 <section aria-labelledby="memory-results-heading">
   <h2 id="memory-results-heading">{% if not page.items %}Nothing found{% elif plain %}{{ page.filtered_match_count }} current {{ "memory" if page.filtered_match_count == 1 else "memories" }}{% else %}{{ page.filtered_match_count }} found{% endif %}</h2>
-  {% if page.kind_counts %}
-  <div class="acts facets">
-  {% for kind, count in page.kind_counts %}
-    <form method="post" action="/memory/search" data-facet-kind data-authenticated-post>
-      <input type="hidden" name="query" value="{{ query }}">
-      <input type="hidden" name="kind" value="{{ kind }}">
-      {% for active in active_filters if active.name != "kind" %}<input type="hidden" name="{{ active.name }}" value="{{ active.value }}">{% endfor %}
-      <button class="aslink" type="submit">{{ kind | capitalize }}s, {{ count }}<span class="visually-hidden"> current memories</span></button>
-    </form>
-  {% endfor %}
-  </div>
-  {% endif %}
+  {% if plain %}{{ facets() }}{% endif %}
   {% if page.hidden_by_filters_count == 1 %}<p>1 result hidden by active filters</p>
   {% elif page.hidden_by_filters_count %}<p>{{ page.hidden_by_filters_count }} results hidden by active filters</p>{% endif %}
   {% if not page.items %}
@@ -84,6 +88,7 @@
   {% else %}<p>No current memory matches{% if query %} “<span class="wrap-anywhere">{{ query }}</span>”{% endif %}. Search matches words, not meaning. Try another word.</p>
   <p><a class="alone" href="/memory">Show all {{ coverage.current_heads }}</a></p>{% endif %}
   {% endif %}
+  {% if not plain %}{{ facets() }}{% endif %}
 </section>
 
 {% if page.items %}

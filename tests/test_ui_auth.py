@@ -1108,8 +1108,8 @@ def test_status_shell_has_exact_six_destinations_and_inbox_count_badge() -> None
 
     assert response.status_code == 200
     assert parser.links == [
-        ("/reviews", "Reviews (1 pending reviews)"),
-        ("/inbox", "Inbox (3 staged Inbox entries)"),
+        ("/reviews", "Reviews (1 pending)"),
+        ("/inbox", "Inbox (3 staged)"),
         ("/memory", "Memories"),
         ("/graph", "Graph"),
         ("/sources", "Sources"),

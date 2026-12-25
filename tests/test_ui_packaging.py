@@ -800,6 +800,16 @@ def test_the_product_layer_is_the_design_system_without_a_hue() -> None:
     # would silently void every rule that sets text from it.
     app = (STATIC_ROOT / "app.css").read_text(encoding="utf-8")
     assert not re.search(r"--text\s*:", app)
+    # Outside the two palettes a rule names a value and never writes a colour.
+    rules = re.sub(r"/\*.*?\*/", "", app, flags=re.DOTALL)
+    rules = re.sub(r"--[a-z-]+:\s*#[0-9a-f]{6};", "", rules)
+    assert not re.search(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgb|hsl|oklch|lab)a?\(", rules)
+    for value in re.findall(r"(?:color|background|fill|stroke):\s*([^;}]+)", rules):
+        assert re.fullmatch(
+            r"(?:var\(--[a-z-]+\)|none|inherit|currentColor|transparent|"
+            r"context-stroke)(?:\s+url\([a-z.-]+\).*)?(?:\s*!important)?",
+            value.strip(),
+        ), value
 
 
 def test_every_design_system_asset_is_local_and_served() -> None:

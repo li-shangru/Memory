@@ -97,7 +97,7 @@
 
 <section aria-labelledby="lineage-heading">
   <h2 id="lineage-heading">Versions</h2>
-  {% if revisions | length == 1 and not next_lineage_href %}<p data-lineage-id="{{ revisions[0].revision.memory_id }}">This is the only version.</p>
+  {% if revisions | length == 1 and not next_lineage_href and revisions[0].is_current and not revisions[0].predecessor_id %}<p data-lineage-id="{{ revisions[0].revision.memory_id }}">This is the only version.</p>
   {% else %}
   <ol class="card-list">
   {% for item in revisions %}

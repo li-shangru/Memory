@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% set nav = "reviews" %}
 {% from "_parts.html" import short_id %}
-{% block title %}Pending reviews · Memory{% endblock %}
+{% block title %}Reviews · Memory{% endblock %}
 {% block content %}
-<h1>Pending reviews</h1>
+<h1>Reviews</h1>
 <p class="page-lede">A Memory Review changes canonical memory only after one exact owner approval.</p>
 
 <section aria-labelledby="draft-reviews-heading">
@@ -14,6 +14,7 @@
       <a href="/reviews/{{ review.change_set_id }}/revisions/{{ review.current_revision_id }}/items">Review of {{ review.batch_sealed_at | memory_day }}</a>
       <p class="card-meta">
         <span>{{ review.item_count }} {{ "item" if review.item_count == 1 else "items" }}</span>
+        <span>Sealed {{ review.batch_sealed_at | memory_time }}</span>
         <span>Accounted {{ review.accounted_source_count }} of {{ review.batch_source_count }}</span>
         {% if review.unaccounted_source_count %}<span class="state-tag">{{ review.unaccounted_source_count }} unaccounted</span>{% endif %}
         <span>{{ review.revision_count }} {{ "revision" if review.revision_count == 1 else "revisions" }}</span>
@@ -36,6 +37,7 @@
       <a href="/reviews/{{ review.change_set_id }}/revisions/{{ review.current_revision_id }}/items">Review of {{ review.batch_sealed_at | memory_day }}</a>
       <p class="card-meta">
         <span class="state-tag">applied</span>
+        <span>Sealed {{ review.batch_sealed_at | memory_time }}</span>
         <span>{{ review.item_count }} {{ "item" if review.item_count == 1 else "items" }}</span>
         <span>Origin {{ review.current_adapter_origin.value }}</span>
         <span>Batch <a href="/inbox/batches/{{ review.batch_id }}">{{ short_id(review.batch_id) }}</a></span>

@@ -1319,6 +1319,9 @@ def test_real_store_historical_memory_and_filter_paths_are_complete(
         real_inspection_store.current_memory_id,
     ]
     assert _marked_href(current.text, 'data-next-lineage href="') is None
+    # One version on the last page is not the only version.
+    assert "This is the only version." not in current.text
+    assert "Current." in current.text
 
     submitted = ui.post_form(
         "/memory/search",
@@ -1672,6 +1675,7 @@ def test_memory_index_renders_kind_facets_as_filter_shortcuts(
     assert listing.text.count("data-facet-kind") == 5
     assert 'value="insight"' in listing.text
     assert listing.text.count('action="/memory/search"') == 6
+    assert "by kind:" not in listing.text
 
     submitted = ui.post_form("/memory/search", [("query", ""), ("kind", "insight")])
     assert submitted.status_code == 303
@@ -1679,6 +1683,10 @@ def test_memory_index_renders_kind_facets_as_filter_shortcuts(
     assert filtered.status_code == 200
     assert "self-reported and not verified" in filtered.text
     assert "The owner reports daily runs." not in filtered.text
+    # The counts are of the whole Store, so beside a filtered list they say so.
+    counts = re.findall(r"s, (\d+)<span", listing.text)
+    assert len(counts) == 5
+    assert f"All {sum(map(int, counts))} by kind:" in filtered.text
 
 
 def test_memory_time_filter_renders_one_fixed_local_minute() -> None:

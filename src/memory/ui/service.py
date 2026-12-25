@@ -786,6 +786,24 @@ def _review_guard_links(
     return tuple(resolved)
 
 
+def _effective_levels(
+    connection: Connection, memory_ids: tuple[str, ...]
+) -> dict[str, Sensitivity]:
+    """Return the effective sensitivity of each named memory revision."""
+    levels: dict[str, Sensitivity] = {}
+    for start in range(0, len(memory_ids), 100):
+        chunk = memory_ids[start : start + 100]
+        rows = connection.execute(
+            OWNER_MEMORY_SELECT
+            + f" WHERE revision.revision_id IN ({', '.join('?' for _ in chunk)})",
+            chunk,
+        ).fetchall()
+        for row in rows:
+            revision = _memory_summary_from_row(row).revision
+            levels[revision.memory_id] = revision.effective_sensitivity
+    return levels
+
+
 def _review_manifest(
     connection: Connection,
     change_set_id: str,
@@ -793,10 +811,14 @@ def _review_manifest(
 ) -> OwnerReviewManifest:
     auth = _revision_auth(connection, change_set_id, revision_id)
     item_rows = connection.execute(
-        "SELECT ordinal, item_id, status, target_lineage_id, statement "
+        "SELECT ordinal, item_id, status, target_lineage_id, statement, "
+        "sensitivity, expected_head_id "
         "FROM change_items WHERE revision_id = ? ORDER BY ordinal",
         (auth.revision_id,),
     ).fetchall()
+    replaced_levels = _effective_levels(
+        connection, tuple(str(row[6]) for row in item_rows if row[6] is not None)
+    )
     roster_items: list[OwnerReviewRosterItem] = []
     for row in item_rows:
         status = str(row[2])
@@ -813,6 +835,10 @@ def _review_manifest(
                 target_lineage_id=target,
                 statement_preview=statement_preview,
                 statement_elided=statement_elided,
+                sensitivity=Sensitivity(str(row[5])),
+                replaced_sensitivity=(
+                    None if row[6] is None else replaced_levels.get(str(row[6]))
+                ),
             )
         )
     decisions = _review_source_decisions(connection, auth)

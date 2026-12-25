@@ -292,6 +292,9 @@ class OwnerReviewRosterItem:
     target_lineage_id: str | None
     statement_preview: str
     statement_elided: bool
+    sensitivity: Sensitivity = Sensitivity.NORMAL
+    replaced_sensitivity: Sensitivity | None = None
+    """The effective level of the memory a correction would replace."""
 
 
 @dataclass(frozen=True, slots=True)
