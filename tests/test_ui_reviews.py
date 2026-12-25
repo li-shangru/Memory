@@ -640,6 +640,7 @@ def test_landing_prefers_pending_reviews_only_while_a_draft_exists(
     """Catch a landing page that hides or invents an owner Memory Review."""
     review = _build_synthetic_review(synthetic_store)
     ui = _authenticated_review_ui(synthetic_store, review)
+    revision_id = ui.current_revision().revision.revision_id
 
     drafted = ui.client.get("/", follow_redirects=False)
     listed = ui.client.get("/reviews")
@@ -649,7 +650,10 @@ def test_landing_prefers_pending_reviews_only_while_a_draft_exists(
     assert drafted.status_code == 303
     assert drafted.headers["location"] == "/reviews"
     assert listed.status_code == 200
-    assert f'href="/reviews/{review.change_set_id}"' in listed.text
+    assert (
+        f'href="/reviews/{review.change_set_id}/revisions/{revision_id}/items"'
+        in listed.text
+    )
     assert settled.status_code == 200
     assert "Store status" in settled.text
 
@@ -756,6 +760,11 @@ def test_correction_review_shows_every_predecessor_and_proposal_field(
         "琥珀灯改在周日点亮",
     ):
         assert proposal_value in items.text
+    marked = items.text.index(f'data-review-item="{review.correction_item_id}"')
+    opening = items.text[items.text.rindex("<li", 0, marked) : marked]
+    assert 'class="marked"' in opening
+    # Nothing is settled before the owner approves, so nothing stands on black.
+    assert '<section class="answered none' in items.text
     assert f'href="/sources/{review.correction_source_id}"' in items.text
     assert f'href="/memories/{review.predecessor_id}"' in items.text
 
@@ -2817,7 +2826,7 @@ def test_review_edit_form_declares_its_progressive_enhancement_hooks(
     assert "data-unsaved-warning" in form.text
     assert "data-review-edit" in form.text
     assert "data-authenticated-post" in form.text
-    assert ".review-comparison" in styles.text
+    assert "[data-submission-error]" in styles.text
 
 
 @pytest.mark.parametrize("explicit_item", (False, True))
@@ -3125,8 +3134,8 @@ def test_guard_links_render_as_statement_pairs_and_follow_item_status(
     assert 'data-guard-link="0" data-link-status="active"' in active.text
     assert guard_statement in active.text
     assert governed_statement in active.text
-    # The dots are the inversion cue, so both endpoints must resolve one each.
-    assert active.text.count('class="sensitivity-dot" data-level="sensitive"') >= 2
+    # The words are the inversion cue, so both endpoints must resolve one each.
+    assert active.text.count('class="sensitivity-label">sensitive</span>') >= 2
     assert rejected.status_code == 200
     assert 'data-guard-link="0" data-link-status="rejected"' in rejected.text
     assert removed.status_code == 303
@@ -4325,4 +4334,5 @@ def test_non_draft_revisions_show_no_approvability_verdict(
 
     assert historical.status_code == 200
     assert "cannot be approved" not in historical.text
-    assert "not applicable" in historical.text
+    assert "can’t be approved any more" in historical.text
+    assert "data-approval-entry" not in historical.text

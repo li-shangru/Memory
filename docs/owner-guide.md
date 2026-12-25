@@ -195,17 +195,22 @@ uv run memory ui --home PATH_TO_DISPOSABLE_SYNTHETIC_HOME
 
 ## 6. Main navigation
 
-The header appears on every page. It shows the Store product and schema
-version, the runtime mode, Store availability, the pending-review count, the
-staged Inbox-entry count, the source and current-memory counts, and search
-coverage including unsearchable binary sources. A **Local Store** banner with
-the resolved Store and Inbox paths is always visible. **Store status and
-technical details** in the header opens `/status`, which repeats those counts
-and adds the Store ID and the MCP and Skill contract digests.
+The same six words lead every page: **Reviews**, **Inbox**, **Memories**,
+**Graph**, **Sources**, and **Status**. A number beside Reviews or Inbox says
+how many drafts or staged files wait there. The foot of every page says where
+the Store and the Inbox are kept, and how many current memories and sources
+the Store holds. **Status** adds the runtime mode, availability, and search
+coverage including unsearchable binary sources, and its **Record numbers** hold
+the Store ID and the MCP and Skill contract digests.
 
-**Pending Reviews** lists every draft and applied Memory Review. Open one to
-see its complete item roster, item comparisons, source accounting, validation
-blockers, and immutable revision history. Nine bounded operations are
+The black half of a page is an answer you approved: a current memory, or a
+review you applied. A proposal, a blocked review, and an earlier version of a
+memory never stand on it.
+
+**Reviews** lists every draft and applied Memory Review. Open one to
+see **Each memory** beside what was said, a **Short list** of every item, the
+**Files** and what came from each, the **Blockers**, and **Every version**.
+The short list is the complete item roster. Nine bounded operations are
 available: add item, replace item, reject item, restore item, record a
 no-memory decision, clear a no-memory decision, add a guard link, remove a
 guard link, and revoke a retained guard link. Every operation creates a new
@@ -214,8 +219,8 @@ you. Rejecting or restoring accepts a whole selection at once, and still
 produces one revision rather than one per item. Leaving a form changes nothing, and unsaved edits warn before you
 navigate away.
 
-Each compact-roster item includes a short, bounded statement preview beside
-its status and operation type. Its link opens that exact comparison directly,
+Each short-list item includes a bounded statement preview beside its status
+and whether it is new or replaces a memory. Its link opens that exact comparison directly,
 even when the item would normally fall on a later comparison page. A
 correction keeps the complete proposal and predecessor statements and evidence
 visible, and marks wording, occurrence, validity, tag, stored-sensitivity, and
@@ -241,21 +246,26 @@ control. Files that arrive in the inbox directly — dropped in
 Finder, or synced in from another device — are captured the same way by the
 next scan.
 
-**Memory** lists current canonical memories with search, kind, tag, date, and
+**Memories** lists current canonical memories with search, kind, tag, date, and
 sensitivity filters. Search text and filter values are never placed in the
 URL or browser history. Open a memory to read its statement, complete
 lineage, exact source evidence, and approval/application provenance.
 
-Validity appears beside each statement. **Current revision** identifies the
-lineage head; it does not assert that the information still applies. The page
+Normal sensitivity goes unmarked. A sensitive or restricted memory says so
+before its statement and stands between two heavy lines, in the list, in a
+review, and on its own page.
+
+Validity appears beside each statement. **This is the current version**
+identifies the lineage head; it does not assert that the information still
+applies. The page
 reports recorded start and end dates using their stored precision, calls a
 missing end **No end date recorded**, and names future or uncertain effective
 dates without filling in a day. For `loop:open`, `valid_to` is shown as a
-revisit horizon: once it is past, the revisit is due, while the memory remains
+date to look again: once it is past, it is time to look, while the memory remains
 canonical until an approved correction changes it. These labels are read-only
 presentation and never suppress or expire a memory.
 
-**Sources & Audit** enumerates every retained capture, including
+**Sources** enumerates every retained capture, including
 unsearchable binary sources, and reports search coverage honestly. From there
 the in-app Store audit binds one full-coverage snapshot and reconciles its
 counts. Audit is in-app navigation only.
@@ -297,7 +307,7 @@ the original application.
 ## 8. Correction notes
 
 Canonical memory is append-only. To correct it, open the memory revision —
-current or historical — and choose **Create correction**. The UI resolves the
+current or historical — and choose **Write a correction**. The UI resolves the
 current head for that lineage and shows it to you. Enter the exact correction
 note text and capture it.
 
@@ -308,7 +318,7 @@ sealed batch. Give a connected agent that exact batch identifier; it must read
 that batch without scanning the Inbox, and it must never co-batch unrelated
 staged files.
 
-**Create correction cannot lower a sensitivity.** A memory may never be less
+**Write a correction cannot lower a sensitivity.** A memory may never be less
 sensitive than the evidence it rests on, and a correction note is always
 sealed `restricted`, so a successor drafted from one is restricted too. That
 is the right default for something you typed about your own memory, and it
@@ -648,16 +658,16 @@ guard's sensitivity, or raise the claim's, and try again.
 guard's wording is wrong or needs sharpening, correct it the way you correct
 any memory: open its current revision and create a correction that supersedes
 it — subject to §8, because the successor still may not outrank the claim it
-governs, and **Create correction** can only produce a `restricted` one. The
+governs, and **Write a correction** can only produce a `restricted` one. The
 link is recorded against the lineage, not the wording, so your
 correction keeps governing the same claim automatically — you never re-add the
 link. If the *link itself* is wrong — the right guard attached to the wrong
 claim — supersession cannot help, and §14.1 is the repair.
 
 **In Memory Review**, a proposed guard link renders as a statement pair: the
-guard's statement and sensitivity dot, an arrow, then the sensitivity dot and
+guard's statement and its sensitivity, an arrow, then the sensitivity and
 statement of the claim it governs. Both sensitivities sit side by side, so an
-inversion is visible before you approve. The compact roster bounds both
+inversion is visible before you approve. The short list bounds both
 statement previews and links each one to its complete draft comparison or
 canonical-memory detail. The approval page keeps the exact pair in full, the
 same way it keeps everything else there: never collapsed behind a disclosure.
@@ -794,14 +804,14 @@ the retained relationships.
    change set; it does not bound what the agent may propose. The agent marks
    that note's own source no-memory as part of the review — expect to see it
    in the diff; it is not a sign that anything was missed.
-4. Before approving, scan the review's guard-link rows for a colour step: a
-   guard's sensitivity dot rendered redder than the claim it governs. Reject
+4. Before approving, scan the review's guard-link rows for a step down: a
+   guard whose sensitivity is higher than that of the claim it governs. Reject
    those pairs. Each needs an ordinary correction lowering the guard's
    sensitivity (or raising the claim's) before you re-link it in a later
    pass — a links-only change set cannot fix a sensitivity inversion, and
    the Store refuses the whole apply while one is included. A correction that
    lowers has to arrive through the Inbox at the sensitivity you want; §8
-   explains why **Create correction** cannot do it.
+   explains why **Write a correction** cannot do it.
 5. Review the change set like any other: each proposed pair shows both
    statements and both sensitivities. Reject the misses, then approve once.
 6. Run `memory lint guards` again. Candidates you rejected will reappear on
@@ -814,19 +824,19 @@ the retained relationships.
 ## 16. Browsing and editing
 
 Browsing pages — the memory index, source list, review list, and Inbox —
-show no raw identifier or digest; open the collapsed **Technical details**
+show no raw identifier or digest; open the collapsed **Record numbers**
 disclosure on any detail page for the full IDs, digests, and a copy button
 for each. Timestamps read as humanized local time, never a raw epoch number.
 The UI follows your system's light or dark appearance automatically. Memory
 pages show a memory's guards and what it governs beside its statement, not
-as a separate lookup. The memory index adds a row of kind chips — fact,
-event, preference, relation, insight — each a clickable filter carrying its
-own count. The one page that keeps every identifier in full and uncollapsed
+as a separate lookup. The memory index adds a row of kinds — facts,
+events, preferences, relations, insights — each a clickable filter carrying
+its own count. The one page that keeps every identifier in full and uncollapsed
 is the review approval page: that exact enumeration is what you are
 approving, so nothing there is shortened or hidden behind a disclosure.
 
 Search keeps your selected kinds, sensitivity levels, tags, and occurred-date
-bounds when you refine it. Choosing a kind chip keeps the other filters.
+bounds when you refine it. Choosing a kind keeps the other filters.
 Guards and governed memories show short previews, with **Next guards** or
 **Next governed memories** after 50 entries. Open a linked memory to read its
 complete statement and evidence.
@@ -867,14 +877,15 @@ relatedness. Batch custody is still on every source's detail page, in the
 Inbox, and in the audit.
 
 **Governance** answers "what qualifies this?". It drops custody entirely and
-keeps only guards and the claims they govern. A link drawn in the restricted
-colour is a guard held above the claim it governs — a standing violation of
-the guard invariant, to be repaired through §15, not a rendering fault. A
-restricted claim sitting alone with no link is equally worth a look.
+keeps only guards and the claims they govern. A heavy link is a guard held
+above the claim it governs — a standing violation of the guard invariant, to
+be repaired through §15, not a rendering fault. A restricted claim sitting
+alone with no link is equally worth a look.
 
-Colour on both lenses means one thing: **effective sensitivity**, the same
-grey/amber/red the dots use everywhere else in the UI, so a restricted cluster
-is visible at a glance. Kind is named in every node's hover label and is
+Shade on both lenses means one thing: **effective sensitivity**. The further
+a mark stands out from the page, the more sensitive the memory: a restricted
+one is black in the light appearance and white in the dark one. The key above
+the picture names all three. Kind is named in every node's hover label and is
 selectable in Filters.
 
 **Size carries weight.** A memory drawn larger rests on more evidence, so a
@@ -1138,7 +1149,7 @@ history. Dismissal is expressed as a review that decides against every source.
 3. Approve the resulting revision once, as you would any other.
 
 The apply creates no memory. The batch, its sources, the reasons you gave, and
-the approval all remain readable in Sources & Audit, so the record says the
+the approval all remain readable under Sources, so the record says the
 batch was reviewed and produced nothing — which is a different and more useful
 fact than the batch having never existed.
 

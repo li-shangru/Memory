@@ -7242,7 +7242,7 @@ def test_memory_correction_routes_issue_by_post_and_capture_exact_batch(
     client, session, _finder = _authenticated_client(synthetic_store)
     detail = client.get(f"/memories/{memory_id}")
     assert detail.status_code == 200
-    assert "Create correction" in detail.text
+    assert "Write a correction" in detail.text
 
     opened = client.post(
         f"/memories/{memory_id}/corrections",

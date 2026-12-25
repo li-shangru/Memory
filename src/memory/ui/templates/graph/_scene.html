@@ -14,7 +14,7 @@
 {% macro legend(kinds=true) -%}
 <div class="graph-legend">
   <p class="label">Effective sensitivity</p>
-  <p class="graph-legend-row">{% for level in ["normal", "sensitive", "restricted"] %}{{ sensitivity_dot(level, labelled=false) }}{% endfor %}</p>
+  <p class="graph-legend-row">{% for level in ["normal", "sensitive", "restricted"] %}{{ sensitivity_dot(level, labelled=false, dot=true) }}{% endfor %}</p>
   {%- if kinds %}
   <p class="graph-legend-kinds">Kind is named on hover and selectable in Filters: {% for kind in ["fact", "event", "preference", "relation", "insight"] %}{{ kind_chip(kind) }}{% endfor %}</p>
   {%- endif %}
@@ -54,7 +54,7 @@
       {%- for node in scene.nodes %}
       {%- if node.detail_path %}
       <a class="graph-node graph-node--{{ node.layer }}{% if node.kind %} graph-node--{{ node.kind }}{% endif %}" href="{{ node.detail_path }}" data-key="{{ node.key }}" data-sensitivity="{{ node.sensitivity }}"{% if node.role %} data-role="{{ node.role }}"{% endif %}>
-        <title>{{ node.label }} — {% if node.kind %}{{ node.kind }}, {% endif %}Effective sensitivity: {{ node.sensitivity }}</title>
+        <title>{{ node.label }}. {% if node.kind %}{{ node.kind }}, {% endif %}Effective sensitivity: {{ node.sensitivity }}</title>
         {%- if node.layer == "memory" %}
         <circle cx="{{ node.x }}" cy="{{ node.y }}" r="{{ node.radius }}"/>
         {%- else %}
@@ -97,6 +97,6 @@
     </g>
   </svg>
 </figure>
-<p class="graph-legend-note">Hover a node for its statement. Select one to open it. Drag to move a node or the view, scroll to zoom — {% if scene.lens == "governance" %}each guard is named, and its arrows point at the claims it governs{% else %}source names appear{% endif %} as you zoom in.</p>
+<p class="graph-legend-note">Hover a node for its statement. Select one to open it. Drag to move a node or the view, or scroll to zoom. {% if scene.lens == "governance" %}Each guard is named, and its arrows point at the claims it governs{% else %}Source names appear{% endif %} as you zoom in.</p>
 {%- endif %}
 {%- endmacro %}

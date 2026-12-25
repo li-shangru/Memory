@@ -66,7 +66,7 @@ approval governs whether the interpretation becomes canonical memory.
 
 ## 4. Review and approve
 
-Open **Pending Reviews** in the local UI. Inspect each proposed item and its
+Open **Reviews** in the local UI. Inspect each proposed item and its
 source. Edit or reject incorrect proposals. Approve only the final revision
 you want to retain; the default flow requires macOS owner authentication.
 All approved changes in that review apply together, or none do.

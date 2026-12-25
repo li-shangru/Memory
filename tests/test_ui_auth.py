@@ -399,6 +399,7 @@ class NavigationParser(HTMLParser):
         super().__init__()
         self.in_navigation = False
         self.current_href: str | None = None
+        self.link_text = ""
         self.links: list[tuple[str, str]] = []
         self.inbox_badges: list[str] = []
         self.in_inbox_badge = False
@@ -409,21 +410,23 @@ class NavigationParser(HTMLParser):
             self.in_navigation = True
         if self.in_navigation and tag == "a":
             self.current_href = attributes.get("href")
+            self.link_text = ""
         if attributes.get("data-ui") == "inbox-count":
             self.in_inbox_badge = True
 
     def handle_endtag(self, tag: str) -> None:
         if tag == "nav" and self.in_navigation:
             self.in_navigation = False
-        if tag == "a":
+        if tag == "a" and self.current_href is not None:
+            self.links.append((self.current_href, " ".join(self.link_text.split())))
             self.current_href = None
         if tag == "span" and self.in_inbox_badge:
             self.in_inbox_badge = False
 
     def handle_data(self, data: str) -> None:
         text = data.strip()
-        if self.current_href is not None and text:
-            self.links.append((self.current_href, text))
+        if self.current_href is not None:
+            self.link_text += data
         if self.in_inbox_badge and text:
             self.inbox_badges.append(text)
 
@@ -1094,7 +1097,7 @@ def test_every_success_and_error_response_has_security_headers(path: str) -> Non
     assert "access-control-allow-credentials" not in response.headers
 
 
-def test_status_shell_has_exact_five_destinations_and_inbox_count_badge() -> None:
+def test_status_shell_has_exact_six_destinations_and_inbox_count_badge() -> None:
     """Catch navigation drift or an Inbox badge disconnected from owner status."""
     harness = build_ui_harness(staged_entry_count=3)
     authenticate(harness)
@@ -1105,16 +1108,17 @@ def test_status_shell_has_exact_five_destinations_and_inbox_count_badge() -> Non
 
     assert response.status_code == 200
     assert parser.links == [
-        ("/reviews", "Pending Reviews"),
-        ("/inbox", "Inbox"),
-        ("/memory", "Memory"),
+        ("/reviews", "Reviews (1 pending reviews)"),
+        ("/inbox", "Inbox (3 staged Inbox entries)"),
+        ("/memory", "Memories"),
         ("/graph", "Graph"),
-        ("/sources", "Sources & Audit"),
+        ("/sources", "Sources"),
+        ("/status", "Status"),
     ]
     assert parser.inbox_badges == ["3"]
     assert "<header" in response.text
     assert "<main" in response.text
-    assert "Local Store" in response.text
+    assert "Kept in" in response.text
     assert "Synthetic Store Home" in response.text
     assert "Synthetic Inbox" in response.text
     assert len(response.content) <= 4_194_304
@@ -1177,7 +1181,7 @@ def test_every_page_carries_the_complete_store_status_header() -> None:
         for marker, value in STORE_STATUS_HEADER_FIELDS:
             assert header.fields.get(marker) == value
         assert 'href="/status"' in response.text
-        assert "Local Store" in response.text
+        assert "Kept in" in response.text
         assert "Synthetic Store Home" in response.text
         assert "Synthetic Inbox" in response.text
         assert len(response.content) <= 4_194_304
@@ -1189,6 +1193,7 @@ def test_every_page_carries_the_complete_store_status_header() -> None:
             "/memory",
             "/graph",
             "/sources",
+            "/status",
         ]
         if path != "/status":
             # Store IDs and contract digests belong to the technical disclosure.

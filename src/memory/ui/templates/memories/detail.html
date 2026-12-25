@@ -1,87 +1,55 @@
 {% extends "base.html" %}
-{% from "_parts.html" import kind_chip, sensitivity_dot, short_id, tech_details, tech_row %}
+{% set nav = "memories" %}
+{% from "_parts.html" import applies, kind_chip, sensitivity_first, sensitivity_sentence, short_id, tech_details, tech_row %}
 {% from "graph/_scene.html" import scene as graph_scene, legend as graph_legend %}
-{% block title %}Memory revision · Memory{% endblock %}
+{# The browser keeps titles in its history, so a title never quotes a memory. #}
+{% block title %}One memory · Memory{% endblock %}
 {% block head_scripts %}{% if neighbourhood and neighbourhood.nodes %}<script src="/static/graph.js" defer></script>{% endif %}{% endblock %}
-{% block content %}
 {% set q = "?h=" ~ audit_handle if audit_handle else "" %}
-{% if audit_handle %}<p><a href="/audit{{ q }}">Back to the bound Store audit</a></p>{% endif %}
-{% if correction_mode %}<h1>Owner correction</h1>{% else %}<h1>Memory revision</h1>{% endif %}
-{% if detail.summary.is_current %}<p><span class="revision-state">Current revision</span></p>
-{% else %}<p><span class="revision-state">Historical revision</span></p>{% endif %}
-<p class="memory-statement">{{ detail.summary.revision.statement }}</p>
-{% set validity = memory_validity(detail.summary.revision.valid_from, detail.summary.revision.valid_to, detail.summary.revision.tags, today=today) %}
-<section class="validity-panel" aria-labelledby="validity-heading" data-validity-status="{{ validity.status }}">
-  <h2 id="validity-heading">Applicability</h2>
-  <p class="validity-summary">{{ validity.summary }}</p>
-  <p class="validity-range"><span>{{ validity.start_label }}</span> · <span>{{ validity.end_label }}</span></p>
-  <p class="subdued">Revision status and applicability are separate. This view does not change, suppress, or expire the memory.</p>
-</section>
-<p class="meta-row">
-  {{ kind_chip(detail.summary.revision.kind.value) }}
-  {{ sensitivity_dot(detail.summary.revision.effective_sensitivity.value) }}
-  {% if detail.summary.revision.occurred_on %}<span>Occurred {{ detail.summary.revision.occurred_on }}</span>{% endif %}
-  <span>Recorded {{ detail.summary.revision.recorded_at | memory_time }}</span>
-  {% for tag in detail.summary.revision.tags %}<span class="tag-chip">{{ tag }}</span>{% endfor %}
-</p>
-
-<section aria-labelledby="guards-heading">
-  <h2 id="guards-heading">Guards</h2>
-  <p class="section-lede">Owner-approved caveats that govern this memory.</p>
-  {% if detail.guards %}<p>Open a linked memory for its complete statement and evidence.</p>{% endif %}
-  <ul class="card-list">
-  {% for guard in detail.guards %}
-    <li class="guard-card" data-guard-id="{{ guard.memory_id }}">
-      {% set preview = roster_statement_preview(guard.statement) %}
-      <a class="guard-statement" href="/memories/{{ guard.memory_id }}{{ q }}">{{ preview[0] }}</a>{% if preview[1] %}<span class="visually-hidden">; statement preview ends here</span>{% endif %}
-      <p class="card-meta">
-        {{ kind_chip(guard.kind.value) }}
-        {{ sensitivity_dot(guard.effective_sensitivity.value) }}
+{% set revision = detail.summary.revision %}
+{% set level = revision.effective_sensitivity.value %}
+{% set names = dict(detail.source_names) %}
+{% set quoted = detail.evidence | selectattr("excerpt") | list %}
+{% set said = quoted[0] if quoted else detail.evidence[0] if detail.evidence else none %}
+{% macro source_line(locator) -%}
+<a class="alone" href="/sources/{{ locator.source_id }}{{ q }}">Open <span class="wrap-anywhere">{{ names.get(locator.source_id) or "the complete retained source" }}</span></a>
+{%- if locator.char_start is not none %}, characters {{ locator.char_start }} to {{ locator.char_end }}{% elif locator.source_level %}, all of it{% endif %}
+{%- endmacro %}
+{% block band %}
+<div class="page">
+  {% if audit_handle %}<p class="back"><a class="alone" href="/audit{{ q }}">Back to the bound Store audit</a></p>{% endif %}
+  <h1 class="visually-hidden">{% if correction_mode %}Owner correction{% else %}One memory{% endif %}</h1>
+  {% if level != "normal" %}
+  <p class="warn" data-sensitivity-warning><span class="title level">{{ level | capitalize }}</span> <span>This word is a label, not a lock. An agent you connect can still read this memory.</span></p>
+  {% endif %}
+</div>
+{# The black is the answer: only the current version stands on it. #}
+<section class="answered{% if not detail.summary.is_current %} none{% endif %}" aria-label="What was said and what you approved" data-revision-state="{{ "current" if detail.summary.is_current else "historical" }}">
+  <div class="page">
+    <div class="pair said">
+      <p class="a">
+        <span class="note">What was said</span>
+        {% if said and said.excerpt %}<span class="exact">“{{ said.excerpt }}”</span>
+        {% elif said %}<span>The whole source, with nothing quoted from it.</span>
+        {% else %}<span>No evidence locator is recorded.</span>{% endif %}
+        {% if said %}<span class="note last">{{ source_line(said) }}</span>{% endif %}
       </p>
-    </li>
-  {% else %}
-    <li class="card">No owner-approved guard governs this memory.</li>
-  {% endfor %}
-  </ul>
-  {% if next_guards_href %}<a data-next-guards href="{{ next_guards_href }}">Next guards</a>{% endif %}
-</section>
-
-{% if detail.governs %}
-<section aria-labelledby="governs-heading">
-  <h2 id="governs-heading">Governs</h2>
-  <p class="section-lede">Claims this memory qualifies as their guard.</p>
-  <p>Open a linked memory for its complete statement and evidence.</p>
-  <ul class="card-list">
-  {% for governed in detail.governs %}
-    <li class="guard-card" data-governs-id="{{ governed.memory_id }}">
-      {% set preview = roster_statement_preview(governed.statement) %}
-      <a class="guard-statement" href="/memories/{{ governed.memory_id }}{{ q }}">{{ preview[0] }}</a>{% if preview[1] %}<span class="visually-hidden">; statement preview ends here</span>{% endif %}
-      <p class="card-meta">
-        {{ kind_chip(governed.kind.value) }}
-        {{ sensitivity_dot(governed.effective_sensitivity.value) }}
+      <span class="sign" aria-hidden="true">→</span>
+      <p class="b{% if detail.summary.is_current %} far{% else %} open{% endif %}">
+        <span class="note">What you approved</span>
+        <span class="memory-statement exact">{{ revision.statement }}</span>
+        <span class="note last">Approved by you, {{ revision.recorded_at | memory_day }}. {% if detail.summary.is_current %}This is the current version.{% else %}This is an earlier version. <a href="/memories/{{ detail.summary.current_head_id }}{{ q }}">Open the current version</a>{% endif %}</span>
       </p>
-    </li>
-  {% endfor %}
-  </ul>
-  {% if next_governs_href %}<a data-next-governs href="{{ next_governs_href }}">Next governed memories</a>{% endif %}
+    </div>
+  </div>
 </section>
-{% endif %}
-
-{% if neighbourhood and (neighbourhood.nodes or not neighbourhood.within_ceiling) %}
-<section class="graph-neighbourhood" aria-labelledby="neighbourhood-heading">
-  <h2 id="neighbourhood-heading">Neighbourhood</h2>
-  <p class="section-lede">The current revision of this memory, the sources that evidence it, and its current guard relations, including links marked revoked.</p>
-  {{ graph_legend(kinds=false) }}
-  {{ graph_scene(neighbourhood, "Neighbourhood graph", ceiling) }}
-  <p class="graph-alternative"><a href="/graph">Open the whole graph</a></p>
-</section>
-{% endif %}
-
+{% endblock %}
+{% block content %}
 {% if correction_mode == "create" %}
 <section aria-labelledby="correction-heading">
-  <h2 id="correction-heading">Create correction</h2>
+  <h2 id="correction-heading">Write a correction</h2>
   <p>This captures a new owner-authored source. It does not change canonical Memory until a separate Memory Review is approved.</p>
-  <p>Current head: {{ short_id(detail.summary.current_head_id, "/memories/" ~ detail.summary.current_head_id) }}</p>
+  <p class="note">Current head: {{ short_id(detail.summary.current_head_id, "/memories/" ~ detail.summary.current_head_id) }}</p>
   <form action="{{ correction_action }}" method="post" data-authenticated-post data-unsaved-warning aria-label="Owner correction">
     <input type="hidden" name="selected_memory_id" value="{{ correction_binding.selected_memory_id }}">
     <label for="owner-correction-text">Exact correction text</label>
@@ -99,51 +67,106 @@
     <button type="submit">Retry capture</button>
   </form>
 </section>
-{% elif not audit_handle %}
-<section aria-labelledby="create-correction-heading">
-  <h2 id="create-correction-heading">Correction</h2>
-  <form action="/memories/{{ detail.summary.revision.memory_id }}/corrections" method="post" data-authenticated-post>
-    <input type="hidden" name="selected_memory_id" value="{{ detail.summary.revision.memory_id }}">
-    <button type="submit">Create correction</button>
-  </form>
+{% endif %}
+
+{% set validity = memory_validity(revision.valid_from, revision.valid_to, revision.tags, today=today) %}
+<section class="validity-panel" aria-labelledby="validity-heading" data-validity-status="{{ validity.status }}">
+  <h2 id="validity-heading">Applies</h2>
+  <p class="validity-summary">{{ applies(revision, validity) }}{% if validity.status == "no_dates" %}.{% endif %}</p>
+  {% if validity.status != "no_dates" %}<p class="note">A date here never changes, hides or expires a memory.</p>{% endif %}
+</section>
+
+<section aria-labelledby="kind-heading">
+  <h2 id="kind-heading">Kind</h2>
+  <p>{{ kind_chip(revision.kind.value) }}. {{ sensitivity_sentence(level) }} {% if revision.tags %}Tags: {% for tag in revision.tags %}<span class="tag wrap-anywhere">{{ tag }}</span>{% if not loop.last %}, {% endif %}{% endfor %}.{% else %}No tags.{% endif %}</p>
+</section>
+
+{% if detail.evidence | length > 1 %}
+<section aria-labelledby="evidence-heading">
+  <h2 id="evidence-heading">Also said</h2>
+  <ul class="card-list">
+  {% for locator in detail.evidence if locator is not sameas said %}
+    <li class="evidence-card">
+      {% if locator.excerpt %}<blockquote class="evidence-quote exact">“{{ locator.excerpt }}”</blockquote>{% endif %}
+      <p class="note">{{ source_line(locator) }}</p>
+    </li>
+  {% endfor %}
+  </ul>
 </section>
 {% endif %}
 
 <section aria-labelledby="lineage-heading">
-  <h2 id="lineage-heading">Complete lineage</h2>
-  <ol class="timeline">
-  {% for revision in revisions %}
-    <li data-lineage-id="{{ revision.revision.memory_id }}"{% if revision.is_current %} class="is-current"{% endif %}>
-      <a class="timeline-statement" href="/memories/{{ revision.revision.memory_id }}{{ q }}">{{ revision.revision.statement }}</a>
-      <span class="timeline-meta">
-        <span class="state-tag">{% if revision.is_current %}Current{% else %}Historical{% endif %}</span>
-        <span>Recorded {{ revision.revision.recorded_at | memory_time }}</span>
-      </span>
+  <h2 id="lineage-heading">Versions</h2>
+  {% if revisions | length == 1 and not next_lineage_href %}<p data-lineage-id="{{ revisions[0].revision.memory_id }}">This is the only version.</p>
+  {% else %}
+  <ol class="card-list">
+  {% for item in revisions %}
+    <li data-lineage-id="{{ item.revision.memory_id }}"{% if item.is_current %} class="is-current"{% endif %}>
+      <a class="exact" href="/memories/{{ item.revision.memory_id }}{{ q }}">{{ item.revision.statement }}</a>
+      <p class="note">Approved {{ item.revision.recorded_at | memory_day }}. {% if item.is_current %}Current.{% else %}Kept, and no longer current.{% endif %}</p>
     </li>
   {% endfor %}
   </ol>
-  {% if next_lineage_href %}<a data-next-lineage href="{{ next_lineage_href }}">Next lineage revisions</a>{% endif %}
+  {% endif %}
+  {% if next_lineage_href %}<p><a class="alone" data-next-lineage href="{{ next_lineage_href }}">Next versions</a></p>{% endif %}
 </section>
 
-<section aria-labelledby="evidence-heading">
-  <h2 id="evidence-heading">Exact source evidence</h2>
-  <ul class="card-list">
-  {% for locator in detail.evidence %}
-    <li class="evidence-card">
-      {% if locator.excerpt %}<blockquote class="evidence-quote">{{ locator.excerpt }}</blockquote>{% endif %}
-      <p><a href="/sources/{{ locator.source_id }}{{ q }}">Open complete retained source</a></p>
-      <p class="card-meta">
-        <span>Evidence mode: {{ locator.mode }}</span>
-        {% if locator.char_start is not none %}<span>Character range: {{ locator.char_start }}–{{ locator.char_end }}</span>{% endif %}
-        {% if locator.source_level %}<span>Complete-source evidence</span>{% endif %}
-      </p>
-    </li>
-  {% else %}
-    <li class="card">No evidence locator is recorded.</li>
-  {% endfor %}
-  </ul>
+{% if not correction_mode and not audit_handle %}
+<section aria-labelledby="create-correction-heading">
+  <h2 id="create-correction-heading">If it’s wrong</h2>
+  <p>Write what is right. That becomes a new source. Ask your AI to process it, and approve the review it writes. Until then nothing changes.</p>
+  <form action="/memories/{{ revision.memory_id }}/corrections" method="post" data-authenticated-post>
+    <input type="hidden" name="selected_memory_id" value="{{ revision.memory_id }}">
+    <button type="submit">Write a correction</button>
+  </form>
+</section>
+{% endif %}
+
+{% macro related(items, attribute) %}
+<ul class="card-list">
+{% for item in items %}
+  {% set other = item.effective_sensitivity.value %}
+  <li class="{{ "marked" if other != "normal" }}" {{ attribute }}="{{ item.memory_id }}">
+    {{ sensitivity_first(other) }}
+    {% set preview = roster_statement_preview(item.statement) %}
+    <a class="guard-statement" href="/memories/{{ item.memory_id }}{{ q }}">{{ preview[0] }}</a>{% if preview[1] %}<span class="visually-hidden">; statement preview ends here</span>{% endif %}
+    <p class="note">{{ kind_chip(item.kind.value) }}</p>
+  </li>
+{% endfor %}
+</ul>
+{% endmacro %}
+<section aria-labelledby="guards-heading">
+  <h2 id="guards-heading">Guards</h2>
+  {% if detail.guards %}<p>Owner-approved caveats that govern this memory. Open one for its complete statement and evidence.</p>
+  {{ related(detail.guards, "data-guard-id") }}
+  {% else %}<p>No owner-approved guard governs this memory. A guard is a caveat that agents read together with it.</p>{% endif %}
+  {% if next_guards_href %}<p><a class="alone" data-next-guards href="{{ next_guards_href }}">Next guards</a></p>{% endif %}
 </section>
 
+{% if detail.governs %}
+<section aria-labelledby="governs-heading">
+  <h2 id="governs-heading">Governs</h2>
+  <p>Claims this memory qualifies as their guard. Open one for its complete statement and evidence.</p>
+  {{ related(detail.governs, "data-governs-id") }}
+  {% if next_governs_href %}<p><a class="alone" data-next-governs href="{{ next_governs_href }}">Next governed memories</a></p>{% endif %}
+</section>
+{% endif %}
+
+{% if neighbourhood and (neighbourhood.nodes or not neighbourhood.within_ceiling) %}
+<section class="graph-neighbourhood" aria-labelledby="neighbourhood-heading">
+  <h2 id="neighbourhood-heading">Connections</h2>
+  <p>The current version of this memory, the sources that evidence it, and its current guard relations, including links marked revoked.</p>
+  <details{% if not neighbourhood.nodes %} open{% endif %}>
+    <summary>Show them drawn</summary>
+    {{ graph_legend(kinds=false) }}
+    {{ graph_scene(neighbourhood, "Neighbourhood graph", ceiling) }}
+  </details>
+  <p class="graph-alternative"><a class="alone" href="/graph">Open the whole graph</a></p>
+</section>
+{% endif %}
+
+<section aria-labelledby="records-heading">
+<h2 id="records-heading">Record</h2>
 {% call tech_details() %}
   {{ tech_row("Memory revision", detail.summary.revision.memory_id) }}
   {{ tech_row("Lineage", detail.summary.revision.lineage_id) }}
@@ -152,6 +175,7 @@
   {% if validity.is_open_loop %}{{ tech_row("Revisit horizon", detail.summary.revision.valid_to or "No revisit date recorded", copy=false) }}
   {% else %}{{ tech_row("Valid to", detail.summary.revision.valid_to or "No end date recorded", copy=false) }}{% endif %}
   {% for locator in detail.evidence %}
+  {{ tech_row("Evidence mode", locator.mode, copy=false) }}
   {{ tech_row("Evidence blob digest", locator.blob_digest) }}
   {% endfor %}
   {% if detail.summary.predecessor_id %}
@@ -164,4 +188,5 @@
   {{ tech_row("Approval", detail.approval_id, "/audit/approvals/" ~ detail.approval_id ~ q) }}
   {{ tech_row("Change-set revision", detail.change_set_revision_id, "/reviews/" ~ detail.change_set_id ~ "/revisions/" ~ detail.change_set_revision_id ~ q) }}
 {% endcall %}
+</section>
 {% endblock %}

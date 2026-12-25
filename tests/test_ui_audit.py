@@ -1766,7 +1766,7 @@ def test_audit_navigation_carries_only_the_opaque_handle_in_links(
                 continue
             if link.startswith(("/sources/", "/memories/", "/reviews/", "/audit/")):
                 assert f"{AUDIT_HANDLE_PARAM}={handle}" in link, link
-    assert "Create correction" not in memory.text
+    assert "Write a correction" not in memory.text
     assert "data-authenticated-post" not in memory.text
 
 

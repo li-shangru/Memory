@@ -1306,7 +1306,7 @@ fields, evidence, expected heads, ordinals, and every active/rejected guard
 link.
 
 The owner UI projects two bounded views over that same immutable revision. Its
-compact roster collapses whitespace and clips each proposed statement to 160
+compact roster (**Short list**) collapses whitespace and clips each proposed statement to 160
 Unicode characters, marks clipping explicitly for assistive text, and gives
 every row a direct route to the exact item comparison rather than requiring a
 pagination walk. The comparison retains both complete statements and all
@@ -2104,8 +2104,8 @@ the agent-facing complete retrieval contract remain unchanged.
    Handles expire and are bounded per session.
 6. Every response carries `Cache-Control: no-store`,
    `Referrer-Policy: no-referrer`, a restrictive CSP,
-   `X-Content-Type-Options: nosniff`, and `frame-ancestors 'none'`. All assets
-   are bundled; no remote scripts, styles, fonts, images, frames, forms,
+   `X-Content-Type-Options: nosniff`, and `frame-ancestors 'none'`. All assets,
+   fonts included, are bundled and served from the same origin; no remote scripts, styles, fonts, images, frames, forms,
    telemetry, or service workers.
 7. Stored filenames, source text, memory text, tags, evidence, media types,
    and error details are untrusted display data: escaped by default, with only
@@ -2145,7 +2145,7 @@ independently launchable.
 
 ### 10.4 In-app audit
 
-Sources & Audit binds one full-coverage snapshot and reconciles source,
+The Store audit, opened from Sources, binds one full-coverage snapshot and reconciles source,
 memory, review, approval, and application counts, with navigation from any
 source to its batch, review, approval, application, and resulting memories.
 Audit is in-app navigation only. There is no record export from the
@@ -2153,6 +2153,22 @@ browser: no ZIP, JSONL, Markdown, database, or bulk-record download. The
 owner-authenticated local CLI export is specified in section 4.5. There is
 no raw database access, SQL entry point, database path, or Keychain access
 from the browser.
+
+### 10.4.1 Appearance
+
+The look is Design 2.0.0. `static/design.css` is that version's stylesheet,
+copied whole; only the paths of its fonts and of its menu arrow differ.
+`static/app.css` holds what these pages need beyond it. A newer version of the
+design system replaces the first file and never edits it. A test keeps the
+colours of the two files in step and keeps every one of them without a hue.
+
+State is therefore a word, a weight, or a line. A sensitivity other than normal
+is the first word of its row, and the row stands between two heavy lines. The
+black half of a page is reserved for what the owner approved and still stands:
+a current memory or an applied review. The graph alone shows sensitivity as a
+shade, because a mark there has no room for a word; its key and each mark's
+accessible name carry the word. A page's title never quotes a memory, because
+the browser keeps titles in its history.
 
 ### 10.5 Graph lenses
 

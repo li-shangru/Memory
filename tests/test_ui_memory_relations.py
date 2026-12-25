@@ -58,7 +58,7 @@ def test_large_related_statements_remain_readable_through_bounded_detail_pages(
     complete = ui.client.get(f"/memories/{related[-1]}{suffix}")
     assert complete.status_code == 200
     assert complete_statement in html.unescape(complete.text)
-    assert "Open complete retained source" in complete.text
+    assert re.search(r'<a [^>]*href="/sources/src_[0-9a-f]+[^>]*>Open ', complete.text)
     assert (
         get_memories(synthetic_store, (related[-1],))[0].revision.statement
         == complete_statement
