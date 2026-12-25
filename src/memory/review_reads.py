@@ -138,7 +138,7 @@ def owner_review_source_decisions(
 ) -> tuple[OwnerSourceDecision, ...]:
     rows = connection.execute(
         "SELECT membership.ordinal, source.source_id, blob.sha256, "
-        "decision.state, decision.reason "
+        "decision.state, decision.reason, source.original_name "
         "FROM inbox_batch_sources AS membership "
         "JOIN sources AS source ON source.source_id = membership.source_id "
         "JOIN source_blobs AS blob ON blob.blob_id = source.blob_id "
@@ -163,6 +163,7 @@ def owner_review_source_decisions(
                 blob_digest=str(row[2]),
                 coverage=coverage,
                 reason=None if row[4] is None else str(row[4]),
+                original_name=str(row[5]),
             )
         )
     batch_count = connection.execute(

@@ -387,6 +387,7 @@ def _review_item_comparison(
     proposal = _item_fields_from_row(row)
     predecessor: OwnerMemorySummary | None = None
     predecessor_evidence: tuple[EvidenceLocator, ...] = ()
+    predecessor_source_names: tuple[tuple[str, str], ...] = ()
     if proposal.target_lineage_id is not None:
         if proposal.expected_head_id is None:
             raise InvalidArgumentError("stored correction target is invalid")
@@ -396,9 +397,9 @@ def _review_item_comparison(
         ).fetchone()
         if predecessor_row is not None:
             predecessor = _memory_summary_from_row(predecessor_row)
-            predecessor_evidence = _memory_detail(
-                connection, proposal.expected_head_id
-            ).evidence
+            predecessor_detail = _memory_detail(connection, proposal.expected_head_id)
+            predecessor_evidence = predecessor_detail.evidence
+            predecessor_source_names = predecessor_detail.source_names
     return OwnerReviewItemComparison(
         ordinal=int(row[2]),
         item_id=item_id,
@@ -410,6 +411,7 @@ def _review_item_comparison(
         predecessor=predecessor,
         proposal_evidence=_item_evidence(connection, auth.revision_id, item_id),
         predecessor_evidence=predecessor_evidence,
+        predecessor_source_names=predecessor_source_names,
     )
 
 
@@ -827,6 +829,7 @@ def _review_manifest(
                 source_id=item.source_id,
                 blob_digest=item.blob_digest,
                 coverage=item.coverage,
+                original_name=item.original_name,
             )
             for item in decisions
         ),
