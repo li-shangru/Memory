@@ -591,7 +591,7 @@ def test_playwright_companion_relaxes_only_pyee_and_never_falls_back(
     assert "files.pythonhosted.org" not in playwright_lock
 
 
-def test_v1_13_0_release_metadata_moves_together() -> None:
+def test_v1_14_0_release_metadata_moves_together() -> None:
     """Catch a local release whose package, lock, Skill, and docs disagree."""
     project = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     locked = tomllib.loads((REPO_ROOT / "uv.lock").read_text(encoding="utf-8"))

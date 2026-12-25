@@ -28,7 +28,8 @@ Dependencies with known security problems:
 
 - opentelemetry-api moves from 1.45.1 to 1.45.2, which fixes CVE-2026-126360, a denial of
   service through a crafted trace header. The lockfile of 1.13.0 holds the affected version.
-- pypdf moves from 6.21.2 to 7.4.2. Only the tests use it; Memory does not ship it.
+- pypdf moves from 6.21.2 to 7.4.2, which clears eight findings about crafted PDF files that
+  use too much memory or time. Only the tests use it; Memory does not ship it.
 - Pillow 13.0.0 has one open finding, CVE-2026-137940, and no fixed version exists yet: a
   crafted image can crash a process that divides with ImageMath. Memory never uses ImageMath.
 
@@ -41,13 +42,19 @@ What behaves differently:
 - The MCP contract digest changed with the `inbox.scan` description.
 - A staged-intake batch whose scan is declined stays in the Inbox and keeps its
   transaction open until the owner approves a scan of it.
-- The packaged Skill and the staged-intake companion changed. Update installed
-  copies with `memory skill install` or the delivery script.
+- The packaged Skill and the staged-intake companion changed. Update an installed Skill
+  with `memory skill install`, and an installed companion with
+  `tools/staged_memory_intake_sync.py install`.
 
 See the [decision](decisions/2026-12-23-inbox-scan-approval.md).
 
-Open: [local delivery](local-delivery.md#gates-and-artifacts) of 1.14.0 over an existing
-installation refuses, because it keeps every installed dependency version and 1.14.0 needs
-opentelemetry-api 1.45.2. That one step needs a reviewed transition first.
+Open:
+
+- [Local delivery](local-delivery.md#gates-and-artifacts) of 1.14.0 refuses over an
+  installation with opentelemetry-api 1.45.1 or older, because it keeps every installed
+  dependency version. That one step needs a reviewed transition first.
+- A staged-intake batch can get stuck when the client gives up before the owner answers
+  the prompt and the owner then declines: the companion may neither scan again nor cancel.
+  No file is lost.
 
 The standard documentation entry points were added on 25 Nov 2026.
