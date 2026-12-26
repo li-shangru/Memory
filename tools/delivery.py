@@ -457,7 +457,7 @@ def verify_snapshot(
 
 
 def expected_dependency_versions(
-    before: dict[str, str], *, public_release: bool = False
+    before: dict[str, str], *, policy: transition.Policy | None = None
 ) -> dict[str, str]:
     """Preserve the baseline except exact, artifact-bound reviewed transitions."""
     require(
@@ -465,7 +465,7 @@ def expected_dependency_versions(
         in {PREVIOUS_COMPANION_VERSION, COMPANION_VERSION},
         "dependency_transition_unapproved",
     )
-    expected = transition.expected_versions(before) if public_release else dict(before)
+    expected = transition.expected_versions(policy, before) if policy else dict(before)
     return {**expected, "memory-sqlcipher3": COMPANION_VERSION}
 
 
@@ -493,9 +493,10 @@ def verify_preserved_dependency_bytes(
     after: object,
     *,
     version_changes: dict[str, tuple[str, str]] | None = None,
+    policy: transition.Policy | None = None,
 ) -> None:
     changes = version_changes or {}
-    approved = transition.policy()[2]
+    approved = policy.targets if policy else {}
     require(
         all(
             name in approved and pair == (approved[name].before, approved[name].after)
@@ -869,8 +870,8 @@ def qualify_install(
         == set(string_map(snapshot.get("dependencies"), "dependency_snapshot_failed")),
         "dependency_snapshot_failed",
     )
-    if transition.applies(manifest):
-        transition.verify_installed(snapshot, root, verify_launcher)
+    if policy := transition.select(manifest):
+        transition.verify_installed(policy, snapshot, root, verify_launcher)
     run_command(
         "dependency_check",
         ["uv", "pip", "check", "--python", str(profile.python)],
@@ -1027,11 +1028,9 @@ def deliver(profile: Profile, version: str, logs: Path) -> dict[str, object]:
     )
     baseline_files = dependency_file_maps(baseline.get("dependency_files"))
     require(set(baseline_files) == set(before), "dependency_snapshot_failed")
-    public_release = version == "1.13.0" and transition.applies(
-        json_object(root / "release.json", "release_missing")
-    )
-    expected = expected_dependency_versions(before, public_release=public_release)
-    artifacts = transition.prepare_artifacts(root) if public_release else {}
+    policy = transition.select(json_object(root / "release.json", "release_missing"))
+    expected = expected_dependency_versions(before, policy=policy)
+    artifacts = transition.prepare_artifacts(policy, root) if policy else {}
     constraints = logs / "runtime-constraints.txt"
     constraints.write_text(
         "".join(
@@ -1073,6 +1072,7 @@ def deliver(profile: Profile, version: str, logs: Path) -> dict[str, object]:
             for name, pin in expected.items()
             if before[name] != pin and name != "memory-sqlcipher3"
         },
+        policy=policy,
     )
     verify_skills(profile, logs, install=True)
     report = check_delivery(profile, version, logs)
@@ -1100,7 +1100,7 @@ def deliver(profile: Profile, version: str, logs: Path) -> dict[str, object]:
     }
     report["dependency_transitions"] = transitions
     report["dependency_versions_preserved"] = len(before) - len(transitions)
-    if public_release:
+    if policy:
         report["public_dependency_policy_sha256"] = sha256(transition.POLICY)
         report["public_dependency_artifacts"] = {
             name: {"filename": path.name, "sha256": sha256(path)}

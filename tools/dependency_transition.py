@@ -1,4 +1,4 @@
-"""One reviewed public-release dependency transition; no general upgrade resolver."""
+"""Reviewed public-release dependency transitions; no general upgrade resolver."""
 
 from __future__ import annotations
 
@@ -45,19 +45,48 @@ class Target:
     sha256: str
 
 
-def policy() -> tuple[str, str, dict[str, Target]]:
+@dataclass(frozen=True)
+class Policy:
+    """The reviewed dependency steps of one exact public release."""
+
+    release_commit: str
+    version: str
+    targets: dict[str, Target]
+
+
+def policies() -> tuple[Policy, ...]:
     require(POLICY.is_file() and not POLICY.is_symlink(), "dependency_policy_invalid")
     value = json.loads(POLICY.read_text())
     require(
         isinstance(value, dict)
-        and set(value) == {"schema", "release_commit", "version", "dependencies"}
-        and value["schema"] == "memory.public-dependency-transition.v1"
+        and set(value) == {"schema", "transitions"}
+        and value["schema"] == "memory.public-dependency-transition.v2"
+        and isinstance(value["transitions"], list)
+        and bool(value["transitions"]),
+        "dependency_policy_invalid",
+    )
+    result = tuple(_policy(item) for item in value["transitions"])
+    # Two steps for one release would leave the choice to their order.
+    require(
+        len({item.version for item in result}) == len(result)
+        and len({item.release_commit for item in result}) == len(result),
+        "dependency_policy_invalid",
+    )
+    return result
+
+
+def _policy(value: object) -> Policy:
+    require(
+        isinstance(value, dict)
+        and set(value) == {"release_commit", "version", "dependencies"}
         and isinstance(value["release_commit"], str)
         and re.fullmatch(r"[0-9a-f]{40}", value["release_commit"]) is not None
         and isinstance(value["version"], str)
+        and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", value["version"]) is not None
         and isinstance(value["dependencies"], dict),
         "dependency_policy_invalid",
     )
+    assert isinstance(value, dict)
     targets: dict[str, Target] = {}
     for name, item in value["dependencies"].items():
         require(
@@ -77,21 +106,24 @@ def policy() -> tuple[str, str, dict[str, Target]]:
         )
         targets[name] = target
     require(bool(targets), "dependency_policy_invalid")
-    return value["release_commit"], value["version"], targets
+    return Policy(value["release_commit"], value["version"], targets)
 
 
-def applies(manifest: dict[str, object]) -> bool:
-    commit, version, _ = policy()
-    return (
-        manifest.get("source_commit") == commit and manifest.get("version") == version
-    )
+def select(manifest: dict[str, object]) -> Policy | None:
+    """Return the steps reviewed for this exact release, or none."""
+    for item in policies():
+        if (
+            manifest.get("source_commit") == item.release_commit
+            and manifest.get("version") == item.version
+        ):
+            return item
+    return None
 
 
-def expected_versions(before: dict[str, str]) -> dict[str, str]:
+def expected_versions(policy: Policy, before: dict[str, str]) -> dict[str, str]:
     result = dict(before)
-    targets = policy()[2]
-    require(targets.keys() <= before.keys(), "dependency_transition_unapproved")
-    for name, target in targets.items():
+    require(policy.targets.keys() <= before.keys(), "dependency_transition_unapproved")
+    for name, target in policy.targets.items():
         require(
             before[name] in {target.before, target.after},
             "dependency_transition_unapproved",
@@ -100,10 +132,9 @@ def expected_versions(before: dict[str, str]) -> dict[str, str]:
     return result
 
 
-def artifact_paths(release: Path) -> dict[str, Path]:
-    _, version, targets = policy()
-    root = release.parent / f"v{version}-public-dependencies"
-    return {name: root / target.filename for name, target in targets.items()}
+def artifact_paths(policy: Policy, release: Path) -> dict[str, Path]:
+    root = release.parent / f"v{policy.version}-public-dependencies"
+    return {name: root / target.filename for name, target in policy.targets.items()}
 
 
 def verify_artifact(path: Path, target: Target) -> None:
@@ -115,9 +146,9 @@ def verify_artifact(path: Path, target: Target) -> None:
     )
 
 
-def prepare_artifacts(release: Path) -> dict[str, Path]:
-    paths = artifact_paths(release)
-    for name, target in policy()[2].items():
+def prepare_artifacts(policy: Policy, release: Path) -> dict[str, Path]:
+    paths = artifact_paths(policy, release)
+    for name, target in policy.targets.items():
         path = paths[name]
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         require(not path.parent.is_symlink(), "dependency_artifact_drift")
@@ -245,6 +276,7 @@ def verify_distribution(
 
 
 def verify_installed(
+    policy: Policy,
     snapshot: dict[str, object],
     release: Path,
     launcher: Callable[[Path, Path, str], None],
@@ -265,8 +297,8 @@ def verify_installed(
         and isinstance(inventories, dict)
         and isinstance(prefix, str)
     )
-    paths = artifact_paths(release)
-    for name, target in policy()[2].items():
+    paths = artifact_paths(policy, release)
+    for name, target in policy.targets.items():
         require(
             versions.get(name) == target.after
             and isinstance(inventories.get(name), dict),

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
+import tomllib
 import zipfile
 from pathlib import Path
 
@@ -13,6 +14,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import delivery as d
 import dependency_transition as t
+
+ORIGINAL, CURRENT = t.policies()
 
 
 def synthetic_wheel(
@@ -100,18 +103,88 @@ def test_generated_dependency_launcher_is_bound_to_approved_entrypoint(
         t.verify_distribution(inventory, wheel, target, prefix, d.verify_launcher)
 
 
-def test_public_policy_is_bound_to_original_release_identity() -> None:
-    commit, version, _ = t.policy()
-    assert t.applies({"source_commit": commit, "version": version})
-    assert not t.applies({"source_commit": "0" * 40, "version": version})
-    assert not t.applies({"source_commit": commit, "version": "9.9.9"})
+def test_each_policy_is_bound_to_its_own_release_identity() -> None:
+    assert [item.version for item in t.policies()] == ["1.13.0", "1.14.0"]
+    for item in t.policies():
+        identity: dict[str, object] = {
+            "source_commit": item.release_commit,
+            "version": item.version,
+        }
+        assert t.select(identity) == item
+        assert t.select(identity | {"source_commit": "0" * 40}) is None
+        assert t.select(identity | {"version": "9.9.9"}) is None
+    assert (
+        t.select({"source_commit": ORIGINAL.release_commit, "version": CURRENT.version})
+        is None
+    )
+
+
+def test_current_release_moves_only_the_one_reviewed_dependency() -> None:
+    baseline = {
+        "memory-sqlcipher3": d.COMPANION_VERSION,
+        "opentelemetry-api": "1.45.1",
+        "synthetic-unchanged": "7.1",
+    }
+    expected = baseline | {"opentelemetry-api": "1.45.2"}
+    assert d.expected_dependency_versions(baseline, policy=CURRENT) == expected
+    assert d.expected_dependency_versions(expected, policy=CURRENT) == expected
+    assert d.expected_dependency_versions(baseline) == baseline
+    for unreviewed in ("1.44.0", "1.46.2"):
+        with pytest.raises(t.TransitionError, match="dependency_transition_unapproved"):
+            d.expected_dependency_versions(
+                baseline | {"opentelemetry-api": unreviewed}, policy=CURRENT
+            )
+
+
+def test_current_policy_names_the_locked_artifact() -> None:
+    lock = tomllib.loads(
+        (Path(__file__).resolve().parents[1] / "uv.lock").read_text(encoding="utf-8")
+    )
+    locked = {
+        package["name"]: (package["version"], wheel["url"], wheel["hash"])
+        for package in lock["package"]
+        for wheel in package.get("wheels", [])
+        if package["name"] in CURRENT.targets and "url" in wheel
+    }
+    assert locked == {
+        name: (target.after, target.url, f"sha256:{target.sha256}")
+        for name, target in CURRENT.targets.items()
+    }
+
+
+def test_a_step_reviewed_for_one_release_does_not_serve_another() -> None:
+    before: dict[str, object] = {"opentelemetry-api": {"a.py": "1" * 64}}
+    after: dict[str, object] = {"opentelemetry-api": {"a.py": "2" * 64}}
+    step = {"opentelemetry-api": ("1.45.1", "1.45.2")}
+    d.verify_preserved_dependency_bytes(
+        before, after, version_changes=step, policy=CURRENT
+    )
+    for other in (ORIGINAL, None):
+        with pytest.raises(d.DeliveryError, match="dependency_transition_unapproved"):
+            d.verify_preserved_dependency_bytes(
+                before, after, version_changes=step, policy=other
+            )
+
+
+@pytest.mark.parametrize("field", ["version", "release_commit"])
+def test_two_policies_for_one_release_are_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, field: str
+) -> None:
+    value = json.loads(t.POLICY.read_text())
+    first, second = value["transitions"]
+    second[field] = first[field]
+    path = tmp_path / "policy.json"
+    path.write_text(json.dumps(value))
+    monkeypatch.setattr(t, "POLICY", path)
+    with pytest.raises(t.TransitionError, match="dependency_policy_invalid"):
+        t.policies()
 
 
 def test_unreviewed_baseline_version_cannot_join_public_transition() -> None:
     with pytest.raises(t.TransitionError, match="dependency_transition_unapproved"):
-        baseline = {name: target.before for name, target in t.policy()[2].items()}
+        baseline = {name: target.before for name, target in ORIGINAL.targets.items()}
         baseline.update({"memory-sqlcipher3": d.COMPANION_VERSION, "mcp": "2.2.0"})
-        d.expected_dependency_versions(baseline, public_release=True)
+        d.expected_dependency_versions(baseline, policy=ORIGINAL)
 
 
 def test_known_target_same_version_bytes_are_still_preserved() -> None:
@@ -126,15 +199,21 @@ def test_known_target_same_version_bytes_are_still_preserved() -> None:
     with pytest.raises(d.DeliveryError, match="dependency_bytes_changed"):
         d.verify_preserved_dependency_bytes(before, after)
     d.verify_preserved_dependency_bytes(
-        before, after, version_changes={"mcp": ("2.1.1", "2.3.0")}
+        before, after, version_changes={"mcp": ("2.1.1", "2.3.0")}, policy=ORIGINAL
     )
     with pytest.raises(d.DeliveryError, match="dependency_transition_unapproved"):
         d.verify_preserved_dependency_bytes(
-            before, after, version_changes={"mcp": ("2.2.0", "2.3.0")}
+            before,
+            after,
+            version_changes={"mcp": ("2.2.0", "2.3.0")},
+            policy=ORIGINAL,
         )
     with pytest.raises(d.DeliveryError, match="dependency_transition_unapproved"):
         d.verify_preserved_dependency_bytes(
-            before, after, version_changes={"synthetic": ("1", "2")}
+            before,
+            after,
+            version_changes={"synthetic": ("1", "2")},
+            policy=ORIGINAL,
         )
 
 
@@ -142,12 +221,12 @@ def test_policy_rejects_escaping_artifact_names(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     value = json.loads(t.POLICY.read_text())
-    value["dependencies"]["mcp"]["filename"] = "../escaped.whl"
+    value["transitions"][0]["dependencies"]["mcp"]["filename"] = "../escaped.whl"
     path = tmp_path / "policy.json"
     path.write_text(json.dumps(value))
     monkeypatch.setattr(t, "POLICY", path)
     with pytest.raises(t.TransitionError, match="dependency_policy_invalid"):
-        t.policy()
+        t.policies()
 
 
 def test_unknown_archive_layout_is_not_partially_verified(tmp_path: Path) -> None:
@@ -183,10 +262,10 @@ def test_unrecorded_dependency_files_are_rejected(
 
 
 def test_missing_reviewed_dependency_is_rejected_before_rehearsal() -> None:
-    baseline = {name: target.before for name, target in t.policy()[2].items()}
+    baseline = {name: target.before for name, target in ORIGINAL.targets.items()}
     baseline.pop("mcp-types")
     with pytest.raises(t.TransitionError, match="dependency_transition_unapproved"):
-        t.expected_versions(baseline)
+        t.expected_versions(ORIGINAL, baseline)
 
 
 def test_recorded_shared_namespace_files_remain_owned_by_other_distribution(

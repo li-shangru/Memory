@@ -50,9 +50,9 @@ See the [decision](decisions/2026-12-23-inbox-scan-approval.md).
 
 Open:
 
-- [Local delivery](local-delivery.md#gates-and-artifacts) of 1.14.0 refuses over an
-  installation with opentelemetry-api 1.45.1 or older, because it keeps every installed
-  dependency version. That one step needs a reviewed transition first.
+- [Local delivery](local-delivery.md#gates-and-artifacts) as tagged in 1.14.0 refuses over an
+  installation with opentelemetry-api 1.45.1. `main` now holds the reviewed step for
+  it. An older installation still needs 1.13.0 first.
 - A staged-intake batch can get stuck when the client gives up before the owner answers
   the prompt and the owner then declines: the companion may neither scan again nor cancel.
   No file is lost.
