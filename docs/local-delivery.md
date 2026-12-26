@@ -124,8 +124,10 @@ PyJWT 2.13.0 to 2.15.1, starlette 1.6.0 to 1.9.0 and uvicorn 0.52.4 to 0.54.0.
 Unknown baseline versions refuse. Repeating delivery on the target versions is
 idempotent and must preserve their recorded bytes too.
 
-Version 1.14.0 needs opentelemetry-api 1.45.2, and no reviewed transition covers that
-step yet. Delivering it over an installation with 1.45.1 refuses until one is added.
+The public v1.14.0 release has its own reviewed transition in the same file, bound to its
+tagged commit: opentelemetry-api 1.45.1 to 1.45.2, and nothing else. The frozen release
+must be built from that commit, so freeze it before moving the checkout past the tag. An
+older installation needs v1.13.0 first.
 
 Installed members of all twelve target distributions must match the approved
 wheel bytes, including native libraries and distribution metadata. Generated

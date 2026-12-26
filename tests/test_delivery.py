@@ -22,6 +22,7 @@ sys.path.insert(0, str(TOOLS))
 
 import delivery as d  # noqa: E402
 import delivery_probe as dp  # noqa: E402
+import dependency_transition as transition  # noqa: E402
 
 
 def test_delivery_command_exists_and_missing_profile_cannot_pass(
@@ -575,6 +576,7 @@ def test_failed_post_install_validation_prevents_skill_writes(
             str(snapshot(tmp_path)["entry_points"]),
         ),
     )
+    (tmp_path / "release.json").write_text("{}")
     monkeypatch.setattr(d, "install_release", lambda *args: None)
     monkeypatch.setattr(d, "verify_skills", skills)
     with pytest.raises(
@@ -799,7 +801,7 @@ def test_public_release_requires_its_exact_reviewed_dependency_upgrades() -> Non
         "uvicorn": "0.52.4",
         "synthetic-unchanged": "7.1",
     }
-    expected = d.expected_dependency_versions(baseline, public_release=True)
+    expected = d.expected_dependency_versions(baseline, policy=transition.policies()[0])
     assert expected["httpx2"] == expected["httpcore2"] == "2.16.0"
     assert expected["mcp"] == expected["mcp-types"] == "2.3.0"
     assert expected["pydantic_core"] == "2.50.1"
