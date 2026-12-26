@@ -37,4 +37,5 @@ trust a client's prompt for reviews, whose results can be corrected later.
 `tests/test_inbox_scan_approval.py` covers refusal, timeout, foreign receipts, files
 changed or added during the prompt, extra arguments, self-answering clients, crash
 recovery, and names crafted to disguise the prompt. Automated tests stand in for
-macOS and do not attest a real prompt.
+macOS and do not attest a real prompt. The [1.14.0 receipt](../acceptance/v1.14.0-acceptance.md)
+records one declined and one approved on a real Mac.
