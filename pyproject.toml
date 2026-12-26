@@ -1,6 +1,6 @@
 [project]
 name = "memory"
-version = "1.13.0"
+version = "1.14.0"
 description = "A local encrypted memory substrate for one owner."
 authors = [{ name = "Shangru Li" }]
 readme = "README.md"
@@ -13,7 +13,7 @@ dependencies = [
     "jinja2>=3.1.6",
     "keyring>=25.7.0",
     "mcp>=2.3.0,<3",
-    "opentelemetry-api>=1.45.1",
+    "opentelemetry-api>=1.45.2",
     "pillow>=13.0.0",
     "pydantic>=2.14.1",
     "pypdfium2>=5.14.0",
@@ -41,7 +41,7 @@ dev = [
     "mypy>=2.4.0",
     "playwright==1.62.0+memory.1",
     "pyee==14.0.0",
-    "pypdf>=6.21.2",
+    "pypdf>=7.2.0",
     "pytest-cov>=7.1.0",
     "pytest>=9.1.1",
     "ruff>=0.17.2",

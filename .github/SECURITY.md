@@ -1,6 +1,6 @@
 # Security policy
 
-Security fixes target the current source version, **1.13.0**. Use the current
+Security fixes target the current source version, **1.14.0**. Use the current
 `main` branch and its lockfile; earlier snapshots may contain vulnerable dependencies.
 
 For a suspected vulnerability, use **Report a vulnerability** on the repository

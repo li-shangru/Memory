@@ -216,7 +216,7 @@ def test_active_tree_contains_only_the_provider_free_store_distribution() -> Non
         "jinja2>=3.1.6",
         "keyring>=25.7.0",
         "mcp>=2.3.0,<3",
-        "opentelemetry-api>=1.45.1",
+        "opentelemetry-api>=1.45.2",
         "pillow>=13.0.0",
         "pydantic>=2.14.1",
         "pypdfium2>=5.14.0",
@@ -235,7 +235,7 @@ def test_active_tree_contains_only_the_provider_free_store_distribution() -> Non
         "mypy>=2.4.0",
         "playwright==1.62.0+memory.1",
         "pyee==14.0.0",
-        "pypdf>=6.21.2",
+        "pypdf>=7.2.0",
         "pytest-cov>=7.1.0",
         "pytest>=9.1.1",
         "ruff>=0.17.2",
@@ -591,7 +591,7 @@ def test_playwright_companion_relaxes_only_pyee_and_never_falls_back(
     assert "files.pythonhosted.org" not in playwright_lock
 
 
-def test_v1_13_0_release_metadata_moves_together() -> None:
+def test_v1_14_0_release_metadata_moves_together() -> None:
     """Catch a local release whose package, lock, Skill, and docs disagree."""
     project = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     locked = tomllib.loads((REPO_ROOT / "uv.lock").read_text(encoding="utf-8"))
@@ -599,34 +599,34 @@ def test_v1_13_0_release_metadata_moves_together() -> None:
         package for package in locked["package"] if package["name"] == "memory"
     ]
 
-    assert project["project"]["version"] == "1.13.0"
-    assert [package["version"] for package in memory_packages] == ["1.13.0"]
-    assert '__version__ = "1.13.0"' in (
+    assert project["project"]["version"] == "1.14.0"
+    assert [package["version"] for package in memory_packages] == ["1.14.0"]
+    assert '__version__ = "1.14.0"' in (
         REPO_ROOT / "src" / "memory" / "__init__.py"
     ).read_text(encoding="utf-8")
-    assert "product version `1.13.0`" in (
+    assert "product version `1.14.0`" in (
         REPO_ROOT / "src" / "memory" / "skill" / "SKILL.md"
     ).read_text(encoding="utf-8")
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
     technical_design = (REPO_ROOT / "docs" / "technical-design.md").read_text(
         encoding="utf-8"
     )
-    assert "Version 1.13.0" in readme
+    assert "Version 1.14.0" in readme
     assert "Python 3.14" in readme
     assert "MCP Python SDK 2" in readme
     assert "SQLCipher 4.17.0" in readme
     assert "SQLite 3.53.3" in readme
     assert "Playwright 1.62.0+memory.1" in readme
-    assert "v1.13.0," in technical_design
+    assert "v1.14.0," in technical_design
     assert "Python 3.14" in technical_design
     assert "MCP Python SDK 2" in technical_design
     assert "SQLCipher 4.17.0" in technical_design
     assert "SQLite 3.53.3" in technical_design
-    assert "v1.13.0" in (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    assert "v1.14.0" in (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8")
     acceptance = (
-        REPO_ROOT / "docs" / "acceptance" / "v1.13.0-acceptance.md"
+        REPO_ROOT / "docs" / "acceptance" / "v1.14.0-acceptance.md"
     ).read_text(encoding="utf-8")
-    assert "# Memory v1.13.0 release acceptance" in acceptance
+    assert "# Memory v1.14.0 release acceptance" in acceptance
 
 
 ACCEPTANCE_PARITY_FLOOR = (1, 5, 1)

@@ -166,7 +166,7 @@ transcripts out of issues. [Reporting guidance](docs/security.md#reporting-a-pro
 <details>
 <summary>Version and dependency details</summary>
 
-Version 1.13.0. Runtime: Python 3.14, MCP Python SDK 2, SQLCipher 4.17.0,
+Version 1.14.0. Runtime: Python 3.14, MCP Python SDK 2, SQLCipher 4.17.0,
 SQLite 3.53.3, and OpenSSL 4.0.1. Development uses Playwright 1.62.0+memory.1.
 The repository includes source, synthetic tests, dependency build recipes,
 licenses, and pinned wheel hashes. Companion binaries are versioned Release

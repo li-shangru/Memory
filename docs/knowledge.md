@@ -12,6 +12,6 @@ The developer factory knowledge covers
 [review and approval](agent-factory/knowledge/review-lifecycle.md), and
 [MCP contracts](agent-factory/knowledge/mcp-contracts.md).
 
-The maintainer’s Atelier shared knowledge covers `browser-automation.md`, `git-and-github.md`,
+The maintainer’s Manual shared knowledge covers `browser-automation.md`, `git-and-github.md`,
 `verification-and-artifact-identity.md`, `python-environments-and-synthetic-tests.md`,
 and `private-runtime-and-evidence.md`.
