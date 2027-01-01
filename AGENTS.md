@@ -16,7 +16,7 @@ memory changes only through an exact owner-approved Memory Review.
 Run `./tools/fast-check.sh` for quick tests, Ruff, and strict mypy. Run
 `./tools/check.sh --source-only` for the full synthetic source suite, including
 Chromium browser journeys. `./tools/check.sh` also verifies the configured local
-installation. See [Contributing](docs/contributing.md) for setup.
+installation. See [Contributing](docs/contributing.md) for setup, and for [working without macOS 26](docs/contributing.md#without-macos-26).
 
 Record Memory-specific lessons in [repository knowledge](docs/knowledge.md).
 Record lessons used by two or more projects in the maintainer’s Manual shared knowledge.

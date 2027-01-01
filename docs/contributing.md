@@ -44,6 +44,15 @@ Normal `./tools/check.sh` additionally verifies a separately configured local
 installation; the optional [delivery workflow](local-delivery.md) explains that
 maintainer path. Source-only checks are the public contribution gate.
 
+## Without macOS 26
+
+The lockfile's SQLCipher and Playwright wheels exist for macOS 26 on Apple silicon only, so
+neither gate runs elsewhere. On another computer, including an agent's cloud machine, edit and
+read the code, then push a branch and open a pull request. GitHub runs the complete source gate on
+macOS 26, which takes about 18 minutes. It stops at the first step that fails, and its log
+shows that step. Don't relabel a wheel, loosen the lock or skip a test to get a local run.
+Installation, local delivery and release tags need a configured Mac.
+
 ## Changes and review
 
 GitHub runs the complete source gate on a fresh macOS 26 ARM runner for every
